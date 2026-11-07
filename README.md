@@ -97,6 +97,23 @@ Sistema web completo para gestão e apresentação institucional de clínicas m�
 - **Preenchimento Automático via CEP com Auto Focus no Número:**
   - Integração assíncrona automática com a API pública ViaCEP durante a digitação de 8 dígitos de CEP.
   - Posicionamento automático com seleção imediata no campo de Número (`#numero_endereco`) assim que os dados do endereço são preenchidos.
+- **Sistema Universal de Tooltips Bootstrap em Substituição ao `title` Nativo (`admin/js/pronto-global.js`, `footer.php`):**
+  - Interceptação global em todo o sistema (admin e site público) convertendo automaticamente qualquer atributo `title` nativo em instâncias estilizadas de **Bootstrap Tooltip** (`data-bs-title`).
+  - Delegação instantânea no `mouseover` para elementos dinâmicos (tabelas DataTables, modais, AJAX), exibição suave sem atrasos, design com Glassmorphism e desativação automática no clique para prevenir qualquer tooltip preso na tela.
+- **Padronização Global de Uploads com Drag & Drop e Hover Informativo (`admin/js/pronto-uploader.js`, `admin/css/adminlte4-compat.css`):**
+  - **Eliminação do Bug de Badges Vazando**: Correção definitiva do elemento órfão de dimensões que transbordava para fora da borda esquerda do box de upload.
+  - **Imagem 100% Contida no Box de Upload**: Prévia centralizada e adaptativa dentro do box delimitado da Dropzone com bordas arredondadas e botão de remoção integrado.
+  - **Exibição Inteligente de Dimensões Exclusivamente no Hover (`:hover`)**: Ao passar o cursor do mouse sobre o box de upload, um overlay translúcido (*glassmorphism*) exibe as dimensões reais da imagem (`Largura x Altura px`), a dimensão recomendada e as instruções de substituição.
+  - **Dropzone Global Universal**: Aplicado de forma transparente a todos os campos de envio de fotos, banners, logotipos e avatares do painel.
+- **Central Avançada & Hiper Atrativa de Popup Promocional (`admin/popup.php`, `inc/popup-promocional.php`, `header.php`):**
+  - **Design Split-Screen Moderno de 2 Colunas**: Layout horizontal panorâmico hospitalar (`max-width: 860px`), distribuído harmonicamente em 45% para a coluna de fotografia médica de alta resolução e 55% para o corpo de apresentação, diferenciais e botões de ação, eliminando de forma definitiva fotos cortadas ou achatadas no topo.
+  - **Botões de Ação Um ao Lado do Outro**: O botão CTA principal com gradiente teal e shimmer reflexivo e o botão secundário ("Agora não, fechar") em outline translúcido ficam perfeitamente alinhados na mesma linha horizontal (`d-flex align-items-center gap-2`), com adaptação fluida para empilhamento no mobile.
+  - **Live Preview com Suporte Nativo a HTML Rico**: Mockup lateral no painel administrativo sincronizado em tempo real com eventos do Summernote (`summernote.change`, `summernote.keyup`), renderizando parágrafos, negritos e listas em HTML puro sem quebrar ou exibir entidades escapadas.
+  - **Blindagem Anti-JSON**: Prevenção total de respostas JSON cruas na tela caso o formulário seja postado convencionalmente, com redirecionamento automático e feedback visual via SweetAlert2 e Toastr.
+  - **Imagem Médica Institucional Oficial em 600 x 400 px**: Imagem fotográfica dedicada retratando equipe médica em ambiente hospitalar, proporção 3:2 nativa e leitura exata de resolução no box de upload.
+  - **Gatilhos & Exibição**: Disparo por Tempo (Delay em ms), Rolagem (% Scroll Depth) ou Intenção de Saída (*Exit Intent* no desktop), além de posicionamento no Centro ou Flutuante nos cantos da tela.
+  - **Auto-Fechamento Inteligente**: Contagem regressiva com barra de progresso visual decrescente e pausa automática no *hover*.
+  - **Regras de Reabertura (Cooldown)**: Reexibição configurável após X Horas, X Dias, a cada sessão ou Nunca Mais (`never` no `localStorage`), com bypass automático para testes de administradores.
 - **DataTables Responsive no Padrão AdminLTE 3 / 4:**
   - Tabelas totalmente responsivas com recolhimento inteligente de colunas em telas menores ou dispositivos móveis.
   - Botão circular expansível com ícone verde de sinal de mais (`+`) e sinal de menos (`-`) em vermelho ao expandir a linha filha com todos os dados e detalhes estruturados.
@@ -246,7 +263,10 @@ Sistema web completo para gestão e apresentação institucional de clínicas m�
   - Modais ágeis sem recarregar a tela para inclusão, renomeação e visualização dos médicos associados com fotos, CRM e status.
   - Bloqueio inteligente de integridade referencial impedindo a exclusão de especialidades com médicos ativos.
 - **Popup Promocional & Avisos da Clínica (`admin/popup.php` e `inc/popup-promocional.php`):**
-  - Ativação dinâmica no site público com temporizador configurável (`popup_delay`), imagem, título, texto, botão CTA e controle inteligente de expiração via `localStorage` (`popup_expire_hours`) compatível com modo Claro e Escuro.
+  - Controle 100% dinâmico no painel administrativo com Live Preview fiel ao site: personalização do Selo/Badge superior (`popup_badge`), título, mensagem com suporte a rich text, switch de imagem ilustrativa (`popup_show_image`), upload drag & drop, botão CTA, botão secundário ("Agora não, fechar"), temporizador de abertura (`popup_delay`) e controle inteligente de expiração via `localStorage` (`popup_expire_hours`) compatível com modo Claro e Escuro.
+- **Padronização Global de Inputs e Formulários (`admin/css/adminlte4-compat.css`):**
+  - Altura unificada de 44px para todos os inputs de linha única (`text`, `email`, `password`, `number`, `tel`, `url`, `search`, `date`, `time`, `datetime-local`, `select` e `Select2`), com border-radius moderno de 8px (0.5rem), padding consistente (0.55rem 0.95rem) e foco padronizado.
+  - Sincronização e alinhamento milimétrico do Select2 (altura, setas, busca interna e dropdown), Input Groups com bordas contínuas e ícones de calendário/relógio adaptados com alto contraste no Dark Mode.
 
 ## 🛠️ Tecnologias e Linguagens
 

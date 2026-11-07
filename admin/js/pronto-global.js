@@ -321,11 +321,93 @@
     }, true);
 
     // ==========================================
-    // 5. LIMPEZA GLOBAL E IMEDIATA DE TOOLTIPS (NUNCA PRENDER NA TELA)
+    // 5. SISTEMA UNIVERSAL DE TOOLTIPS BOOTSTRAP (SUBSTITUI TITLE NATIVO EM TODO O SISTEMA)
     // ==========================================
+    const initProntoTooltips = (container) => {
+      if (!window.bootstrap || !window.bootstrap.Tooltip) return;
+      container = container || document;
+
+      // Localiza todos os elementos com title, data-bs-title ou data-bs-toggle="tooltip"
+      const elementos = container.querySelectorAll('[title], [data-bs-toggle="tooltip"], [data-bs-title], [data-original-title]');
+      elementos.forEach(el => {
+        // Ignora tags globais
+        if (el.tagName === 'TITLE' || el.tagName === 'IFRAME') return;
+
+        // Extrai o texto do title
+        const titleTexto = (el.getAttribute('title') || el.getAttribute('data-bs-title') || el.getAttribute('data-original-title') || '').trim();
+        if (!titleTexto) return;
+
+        // Migra para data-bs-title e remove title nativo para NUNCA exibir o balão amarelo do browser
+        el.setAttribute('data-bs-title', titleTexto);
+        el.setAttribute('data-bs-toggle', 'tooltip');
+        el.removeAttribute('title');
+
+        // Cria a instância moderna do Bootstrap Tooltip
+        let inst = bootstrap.Tooltip.getInstance(el);
+        if (!inst) {
+          try {
+            inst = new bootstrap.Tooltip(el, {
+              animation: true,
+              trigger: 'hover',
+              boundary: 'window',
+              delay: { show: 120, hide: 60 },
+              container: 'body'
+            });
+          } catch (e) {}
+        }
+      });
+    };
+
+    window.initProntoTooltips = initProntoTooltips;
+
+    // Inicialização automática na carga do DOM
+    initProntoTooltips();
+
+    // Delegação Instantânea no Mouseover:
+    // Intercepta e converte qualquer elemento com title antes do navegador exibir o balão nativo
+    document.addEventListener('mouseover', function (e) {
+      const el = e.target.closest('[title]');
+      if (el && el.tagName !== 'TITLE' && el.tagName !== 'IFRAME') {
+        const txt = (el.getAttribute('title') || '').trim();
+        if (txt) {
+          el.setAttribute('data-bs-title', txt);
+          el.setAttribute('data-bs-toggle', 'tooltip');
+          el.removeAttribute('title');
+          if (window.bootstrap && window.bootstrap.Tooltip) {
+            let inst = bootstrap.Tooltip.getInstance(el);
+            if (!inst) {
+              inst = new bootstrap.Tooltip(el, {
+                animation: true,
+                trigger: 'hover',
+                boundary: 'window',
+                delay: { show: 80, hide: 50 },
+                container: 'body'
+              });
+              inst.show();
+            }
+          }
+        }
+      }
+    }, { passive: true });
+
+    // Observador Dinâmico (MutationObserver) para tabelas DataTables, paginações e requisições AJAX
+    if (window.MutationObserver) {
+      let tooltipDebounceTimer = null;
+      const observer = new MutationObserver(function () {
+        clearTimeout(tooltipDebounceTimer);
+        tooltipDebounceTimer = setTimeout(function () {
+          initProntoTooltips();
+        }, 150);
+      });
+      if (document.body) {
+        observer.observe(document.body, { childList: true, subtree: true });
+      }
+    }
+
+    // Limpeza Global de Tooltips (Garante que nenhum tooltip fique preso na tela)
     const esconderTodosTooltips = () => {
       if (window.bootstrap && window.bootstrap.Tooltip) {
-        document.querySelectorAll('[data-bs-toggle="tooltip"], [data-bs-original-title], [title], .btn, a').forEach(el => {
+        document.querySelectorAll('[data-bs-toggle="tooltip"], [data-bs-original-title], [data-bs-title]').forEach(el => {
           try {
             const inst = bootstrap.Tooltip.getInstance(el);
             if (inst) inst.hide();
@@ -337,7 +419,7 @@
 
     // Remove no clique em qualquer lugar do documento
     document.addEventListener('click', function (e) {
-      const elWithTooltip = e.target.closest('[data-bs-toggle="tooltip"], [data-bs-original-title], [title], .btn, a');
+      const elWithTooltip = e.target.closest('[data-bs-toggle="tooltip"], [data-bs-title], .btn, a, button');
       if (elWithTooltip && window.bootstrap && window.bootstrap.Tooltip) {
         try {
           const inst = bootstrap.Tooltip.getInstance(elWithTooltip);
@@ -349,13 +431,14 @@
     }, true);
 
     // Remove quando o cursor sai de qualquer elemento interativo
-    document.addEventListener('mouseleave', function (e) {
+    document.addEventListener('mouseleave', function () {
       esconderTodosTooltips();
     }, true);
 
-    // Remove imediatamente ao abrir qualquer modal ou SweetAlert2
+    // Remove imediatamente ao abrir ou fechar qualquer modal ou SweetAlert2
     document.addEventListener('show.bs.modal', esconderTodosTooltips, true);
     document.addEventListener('shown.bs.modal', esconderTodosTooltips, true);
+    document.addEventListener('hide.bs.modal', esconderTodosTooltips, true);
     window.addEventListener('blur', esconderTodosTooltips);
   });
 

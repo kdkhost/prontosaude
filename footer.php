@@ -560,6 +560,74 @@ $(function () {
     } else {
         document.documentElement.setAttribute('data-bs-theme', 'light');
     }
+
+    // ==========================================================================
+    // SISTEMA UNIVERSAL DE TOOLTIPS BOOTSTRAP (SUBSTITUI TITLE EM TODO O SITE)
+    // ==========================================================================
+    function initPublicTooltips() {
+        if (typeof bootstrap === 'undefined' || !bootstrap.Tooltip) return;
+        document.querySelectorAll('[title], [data-bs-toggle="tooltip"], [data-bs-title]').forEach(function (el) {
+            if (el.tagName === 'TITLE' || el.tagName === 'IFRAME') return;
+            var txt = (el.getAttribute('title') || el.getAttribute('data-bs-title') || '').trim();
+            if (!txt) return;
+
+            el.setAttribute('data-bs-title', txt);
+            el.setAttribute('data-bs-toggle', 'tooltip');
+            el.removeAttribute('title');
+
+            if (!bootstrap.Tooltip.getInstance(el)) {
+                try {
+                    new bootstrap.Tooltip(el, {
+                        animation: true,
+                        trigger: 'hover',
+                        boundary: 'window',
+                        delay: { show: 120, hide: 60 },
+                        container: 'body'
+                    });
+                } catch(e){}
+            }
+        });
+    }
+
+    initPublicTooltips();
+
+    // Delegação no mouseover para elementos dinâmicos
+    document.addEventListener('mouseover', function (e) {
+        var el = e.target.closest('[title]');
+        if (el && el.tagName !== 'TITLE' && el.tagName !== 'IFRAME') {
+            var txt = (el.getAttribute('title') || '').trim();
+            if (txt) {
+                el.setAttribute('data-bs-title', txt);
+                el.setAttribute('data-bs-toggle', 'tooltip');
+                el.removeAttribute('title');
+                if (typeof bootstrap !== 'undefined' && bootstrap.Tooltip) {
+                    var inst = bootstrap.Tooltip.getInstance(el);
+                    if (!inst) {
+                        inst = new bootstrap.Tooltip(el, {
+                            animation: true,
+                            trigger: 'hover',
+                            boundary: 'window',
+                            delay: { show: 80, hide: 50 },
+                            container: 'body'
+                        });
+                        inst.show();
+                    }
+                }
+            }
+        }
+    }, { passive: true });
+
+    // Oculta tooltips no clique para não travar na tela
+    document.addEventListener('click', function (e) {
+        var el = e.target.closest('[data-bs-toggle="tooltip"], [data-bs-title], .btn, a, button');
+        if (el && typeof bootstrap !== 'undefined' && bootstrap.Tooltip) {
+            try {
+                var inst = bootstrap.Tooltip.getInstance(el);
+                if (inst) inst.hide();
+            } catch(e){}
+        }
+        document.querySelectorAll('.tooltip').forEach(function(t) { t.remove(); });
+    }, true);
 });
 </script>
 </body>

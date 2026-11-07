@@ -4,6 +4,96 @@ Todas as mudanças notáveis deste projeto serão documentadas neste arquivo.
 
 O formato baseia-se em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/), e este projeto adere ao [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.41.0] - 2026-11-07
+
+### Adicionado, Aprimorado & Corrigido
+- **Redesign Completo do Popup Promocional para Split-Screen de 2 Colunas (`inc/popup-promocional.php`, `admin/popup.php`)**:
+  - **Layout Landscape Moderno de 2 Colunas**: Substituído o antigo modal vertical estreito por um design panorâmico de alto padrão visual hospitalar (`max-width: 860px`), distribuído em 45% para a coluna de fotografia médica de alta resolução e 55% para a coluna de conteúdo e conversão.
+  - **Botões de Ação Um ao Lado do Outro**: O botão CTA principal ("Agendar Consulta") e o botão secundário ("Agora não, fechar") agora ficam alinhados na mesma linha horizontal (`popup-actions-row` com `d-flex align-items-center gap-2`), trazendo harmonia visual e facilidade de escolha para o paciente.
+  - **Responsividade Fluida para Dispositivos Móveis**: Em smartphones e telas menores que 768px, o componente se adapta dinamicamente para empilhamento vertical suave com altura proporcional de 190px na foto e botões adaptados.
+- **Correção Definitiva do Bug de HTML Escapando no Preview do Admin (`admin/popup.php`)**:
+  - **Renderização Nativa de HTML Rico**: O mockup de simulação lateral agora renderiza o conteúdo HTML de forma nativa (`.innerHTML`), suportando parágrafos, negritos, quebras de linha e destaques do editor WYSIWYG.
+  - **Sincronização Reativa em Tempo Real com Summernote**: Integração com eventos `summernote.change`, `summernote.keyup` e digitação direta na área editável, atualizando o mockup instantaneamente sem necessidade de recarregar.
+- **Prevenção Total de Emissão de JSON Raw na Tela (`admin/popup.php`)**:
+  - Submissões clássicas de formulário passam a redirecionar de forma limpa para `popup.php?saved=1`, disparando alertas visuais via **SweetAlert2** ou **Toastr**, garantindo que o usuário nunca visualize respostas cruas em JSON no navegador.
+- **Limpeza do Explorador de Arquivos e Controle de Versão (`.gitignore`, `header.php`, `admin/popup.php`)**:
+  - Adicionados scripts temporários de migração e teste ao `.gitignore`, limpando a visualização da aba Controle do Código-Fonte do VS Code.
+  - Rotina de exclusão física preventiva integrada ao ciclo de vida das páginas.
+
+## [2.40.0] - 2026-11-07
+
+### Adicionado & Aprimorado
+- **Nova Imagem Médica Institucional Oficial em Dimensão Exata de 600 x 400 px (`assets/images/popup-default.jpg`, `admin/popup.php`, `header.php`, `inc/popup-promocional.php`)**:
+  - **Eliminação Definitiva da Distorção e Discrepância**: Substituída a antiga imagem panorâmica de `2705 x 818 px` (`about.jpg`) pela nova imagem fotográfica hospitalar de altíssima definição produzida especificamente na proporção nativa exata de **600 x 400 px** (proporção 3:2).
+  - **Fotografia Comercial Médica Humanizada**: Retrata corpo clínico de especialistas com jalecos brancos e scrubs azuis com estetoscópios, recepção moderna com a marca Pronto Saúde ao fundo e iluminação suave em tons teal e verde esmeralda.
+  - **Dropzone com Leitura Exata de Resolução**: O box de arrasta e solta passa a reportar tanto na resolução ativa quanto na recomendada os exatos `600 x 400 px`, eliminando qualquer aviso de discrepância visual e exibindo a imagem perfeitamente contida sem cortes indesejados.
+  - **Sincronização Automática com o Portal**: Atualização dos fallbacks em `header.php`, `admin/popup.php` e `inc/popup-promocional.php` referenciando `popup-default.jpg` como novo padrão do portal.
+  - **Automação de Deploy & Sincronização**: Atualizados os scripts `tools/publicar.bat` e `tools/publicar.ps1` para sincronizar os arquivos, commitar de forma humanizada e enviar diretamente para produção via Git e SSH.
+
+## [2.39.0] - 2026-11-07
+
+### Adicionado & Aprimorado
+- **Padronização Universal de Tooltips Bootstrap em Substituição ao `title` Nativo (`admin/js/pronto-global.js`, `admin/css/adminlte4-compat.css`, `footer.php`, `assets/css/pronto-modern-frontend.css`)**:
+  - **Erradicação do Balão Padrão do Navegador**: Interceptação global em todo o sistema (admin e site público) convertendo automaticamente qualquer atributo `title="..."` em instâncias oficiais do **Bootstrap 5.3 Tooltip** com atributo `data-bs-title="..."` e remoção do `title` nativo.
+  - **Delegação Reativa em Tempo Real (`mouseover`)**: Qualquer elemento dinâmico (linhas de DataTables, botões renderizados via AJAX, modais ou abas) é interceptado instantaneamente ao passar o mouse, exibindo o tooltip moderno sem o atraso lento de 2 segundos do browser.
+  - **Observer Automático (MutationObserver)**: Monitoramento contínuo de adições no DOM para pré-inicialização sem esforço manual.
+  - **Estilização Hospitalar Glassmorphism**: Tooltips estilizados com fundo escuro translúcido com desfoque de vidro (*blur 8px*), bordas finas sutis, tipografia equilibrada (13px, font-weight 600) e sombras volumétricas.
+  - **Mecanismo Anti-Travamento (Auto-Hide Seguro)**: Ocultação imediata e destruição de instâncias ao clicar no elemento, retirar o cursor ou abrir/fechar modais e SweetAlert2, garantindo zero tooltips presos na tela.
+
+## [2.38.0] - 2026-11-07
+
+### Aprimorado
+- **Redesign Hiper Atrativo e Visual Hospitalar Premium do Popup Promocional (`inc/popup-promocional.php`, `admin/popup.php`)**:
+  - **Silhueta e Estrutura Premium**: Cantos generosos ultra arredondados (`border-radius: 26px`), sombra 3D profunda com halo de luz teal (`0 30px 80px -15px rgba(10, 107, 116, 0.38)`), bordas finas translúcidas e backdrop com desfoque de vidro (*glassmorphism blur 10px*).
+  - **Banner Fotográfico com Transição Suave**: Máscara com gradiente suave na base da imagem que se funde harmoniosamente ao corpo do card, eliminando o corte reto seco anterior.
+  - **Botão de Fechar Circular em Glassmorphism**: Botão circular translúcido com desfoque de vidro, ícone teal nítido e micro-interação no hover com rotação de 90° e ampliação suave.
+  - **Selo Flutuante "DESTAQUE PRONTO SAÚDE"**: Badge em gradiente vibrante (`#0a6b74` a `#10b981`), sombra colorida, borda de vidro e tipografia de alto impacto.
+  - **Chips de Diferenciais Clínicos**: Inclusão de 3 pílulas estilizadas com ícones FontAwesome (`Especialistas`, `Agendamento Ágil` e `Cartão Fidelidade`).
+  - **Botão CTA com Efeito Shimmer Luminoso**: Gradiente magnético amplo, sombra profunda e animação sutil de luz (*shimmer reflexivo*) que passa pelo botão para maximizar cliques e conversão.
+  - **Alinhamento Equilibrado**: Botão secundário de fechamento centralizado harmonicamente abaixo do botão principal, eliminando a quebra de duas linhas anterior.
+  - **Simulação Lateral Sincronizada**: Atualização do mockup ao vivo no painel `/admin/popup.php` para refletir fielmente a nova estética.
+
+## [2.37.0] - 2026-11-07
+
+### Aprimorado & Corrigido
+- **Padronização Global de Drag & Drop e Exibição de Dimensões no Hover (`admin/js/pronto-uploader.js`, `admin/css/adminlte4-compat.css`, `admin/popup.php`)**:
+  - **Correção Definitiva do Bug de Badge Vazando**: Eliminado o elemento órfão de dimensão (`600x400 px`) que transbordava para fora da borda esquerda do container de upload.
+  - **Imagem 100% Contida no Box de Upload**: Tanto imagens ativas quanto novos arquivos selecionados ficam perfeitamente centralizados e contidos dentro do box de arrasta e solta (`.ps-dropzone`), com cantos arredondados, bordas suaves e botão de remoção integrado.
+  - **Exibição Inteligente de Dimensões Exclusivamente no Hover (`:hover`)**:
+    - Ao passar o mouse sobre o box com imagem, surge um overlay translúcido (*glassmorphism*) exibindo a dimensão real da imagem (`Largura x Altura px`), a dimensão recomendada e instrução para substituição rápida.
+    - No estado vazio, ao passar o mouse o box destaca a dimensão ideal recomendada para orientar o envio.
+  - **Integração Reativa Bidirecional**: Sincronização automática com ações de "Usar Imagem Padrão" e "Remover Imagem" via eventos customizados `dropzone:set-image` e `dropzone:clear`.
+- **Central Avançada de Configurações do Popup Promocional (`admin/popup.php`, `inc/popup-promocional.php`, `header.php`)**:
+  - **Gatilhos & Exibição**: Disparo por Tempo (Delay em ms), Rolagem (% Scroll Depth) ou Intenção de Saída (*Exit Intent* no desktop), além de posicionamento no Centro ou Flutuante nos cantos da tela.
+  - **Auto-Fechamento Inteligente**: Contagem regressiva com barra de progresso visual decrescente e pausa automática no *hover*.
+  - **Regras de Reabertura (Cooldown)**: Reexibição configurável após X Horas, X Dias, a cada sessão ou Nunca Mais (`never` no `localStorage`).
+
+## [2.36.0] - 2026-11-07
+
+### Aprimorado & Corrigido
+- **Sincronização Total e Resolução de Divergência do Popup Promocional (`admin/popup.php`, `inc/popup-promocional.php`, `header.php`)**:
+  - **Resolução da Imagem Oculta no Frontend**: Corrigida a divergência em que o admin exibia a foto dos médicos como fallback (`about.jpg`) enquanto o site público suprimia a imagem devido ao campo `popup_image` vazio no banco. Implementada resolução inteligente de fallback garantindo coerência visual imediata.
+  - **Controle Total de Elementos no Painel**:
+    - **Selo / Badge Superior**: Campo dinâmico para edição do badge com ícone de megafone (`popup_badge`).
+    - **Switch Exibir Imagem Ilustrativa**: Alternador inteligente (`popup_show_image`) que permite alternar com 1 clique entre o formato completo com banner e o formato compacto apenas com texto.
+    - **Botão Secundário Customizável**: Campo para personalização do botão de fechamento (`popup_button_secondary_text`).
+    - **Ações Rápidas de Imagem**: Botão para "Usar Imagem Padrão (Médicos)" e botão para "Remover Imagem" com upload drag & drop.
+  - **Simulação Ao Vivo 100% Fiel**: Mockup na coluna lateral reestruturado com os mesmos seletores, proporções e classes do modal real do site, compatível com Dark Mode e atualizado em tempo real.
+  - **Auto-migração de Banco de Dados**: Criação automática transparente das novas colunas `popup_badge`, `popup_show_image` e `popup_button_secondary_text` em `tbl_settings`.
+
+## [2.35.0] - 2026-11-07
+
+### Adicionado & Aprimorado
+- **Padronização Global de Inputs e Elementos de Formulário no Painel Administrativo (`admin/css/adminlte4-compat.css`)**:
+  - **Dimensões e Altura Unificadas (44px)**: Todos os inputs de linha única (`input[type="text"]`, `email`, `password`, `number`, `tel`, `url`, `search`, `date`, `time`, `datetime-local`, `select.form-control`, `select.form-select`) passam a ter rigorosamente a mesma altura de 44px, border-radius suave de 0.5rem (8px), padding equilibrado (0.55rem 0.95rem) e tamanho de fonte de 0.9375rem (15px).
+  - **Sincronização Perfeita do Select2**: Ajuste da altura do `.select2-selection--single` de 28px para 44px, alinhamento vertical centralizado do texto renderizado e da seta, além de estilização completa do container, campo de busca interno e opções de resultados compatíveis com Dark Mode e Light Mode.
+  - **Input Groups Harmonizados**: Elementos `.input-group-text` (moeda R$, ícones, prefixos e sufixos) agora compartilham a mesma altura de 44px e bordas unificadas com os campos adjacentes, eliminando descompassos visuais.
+  - **Selects Nativos e Bootstrap Form-Select**: Ícone de seta dropdown padronizado via SVG tanto no modo claro quanto escuro, com padding seguro à direita.
+  - **Textareas Padronizados**: Altura mínima confortável de 110px, line-height espaçoso e mesmo raio de curvatura.
+  - **Upload de Arquivo (`input[type="file"]`)**: Botão de seleção de arquivo (`::file-selector-button`) estilizado com cantos arredondados, transições e cores correspondentes à identidade visual da plataforma.
+  - **Ícones de Calendário e Relógio no Dark Mode**: Aplicação de filtro de inversão calibrado para visibilidade nítida dos ícones de data e horário contra fundos escuros.
+  - **Labels e Placeholders Globais**: Padronização da tipografia dos rótulos de campos (`0.875rem`, `font-weight: 600`) e contraste harmônico dos placeholders.
+
 ## [2.34.0] - 2026-11-07
 
 ### Adicionado & Aprimorado

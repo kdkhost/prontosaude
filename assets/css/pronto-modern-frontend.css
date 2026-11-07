@@ -3700,4 +3700,52 @@ body.ps-foco-body {
     color: #ffffff !important;
 }
 
+/* ==============================================================================
+   TOOLTIPS BOOTSTRAP MODERNOS (GLASSMORPHISM & ALTA PRECISÃO)
+   ============================================================================== */
+.tooltip {
+    pointer-events: none !important;
+    z-index: 1090 !important;
+}
+
+.tooltip .tooltip-inner {
+    background: rgba(7, 24, 34, 0.94) !important;
+    backdrop-filter: blur(8px) !important;
+    -webkit-backdrop-filter: blur(8px) !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(255, 255, 255, 0.18) !important;
+    border-radius: 0.5rem !important;
+    padding: 0.45rem 0.85rem !important;
+    font-size: 0.8125rem !important;
+    font-weight: 600 !important;
+    line-height: 1.4 !important;
+    letter-spacing: 0.2px !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3) !important;
+    text-align: center !important;
+    max-width: 280px !important;
+}
+
+.tooltip.bs-tooltip-top .tooltip-arrow::before {
+    border-top-color: rgba(7, 24, 34, 0.94) !important;
+}
+
+.tooltip.bs-tooltip-bottom .tooltip-arrow::before {
+    border-bottom-color: rgba(7, 24, 34, 0.94) !important;
+}
+
+.tooltip.bs-tooltip-start .tooltip-arrow::before {
+    border-left-color: rgba(7, 24, 34, 0.94) !important;
+}
+
+.tooltip.bs-tooltip-end .tooltip-arrow::before {
+    border-right-color: rgba(7, 24, 34, 0.94) !important;
+}
+
+[data-bs-theme="dark"] .tooltip .tooltip-inner {
+    background: rgba(13, 27, 36, 0.96) !important;
+    border-color: rgba(16, 185, 129, 0.3) !important;
+    color: #f1f5f9 !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5) !important;
+}
+
 

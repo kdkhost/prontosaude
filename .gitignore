@@ -11,3 +11,13 @@ Thumbs.db
 scratch/
 tools/clean_odontologia.php
 tools/set_about_text.php
+diagnostico_popup.php
+executar.php
+admin/deploy-agora.php
+tools/copiar-imagem.php
+tools/migrate_popup_advanced.php
+tools/publicar.vbs
+tools/commit.bat
+tools/commit.php
+admin/.sync_git*
+

@@ -42,6 +42,20 @@
   --bs-secondary-bg-subtle: rgba(100, 116, 139, 0.12);
   --bs-secondary-border-subtle: rgba(100, 116, 139, 0.25);
   --bs-secondary-text-emphasis: #475569;
+
+  /* Variáveis de Inputs Globais Padronizados (Light Mode) */
+  --ps-input-bg: #ffffff;
+  --ps-input-color: #1e293b;
+  --ps-input-border: #cbd5e1;
+  --ps-input-focus-border: #0a6b74;
+  --ps-input-focus-ring: rgba(10, 107, 116, 0.18);
+  --ps-input-placeholder: #94a3b8;
+  --ps-input-group-bg: #f8fafc;
+  --ps-input-group-color: #475569;
+  --ps-input-disabled-bg: #f1f5f9;
+  --ps-input-disabled-color: #94a3b8;
+  --ps-input-height: 44px;
+  --ps-input-radius: 0.5rem;
 }
 
 [data-bs-theme="dark"] {
@@ -82,6 +96,20 @@
   --bs-secondary-bg-subtle: rgba(148, 163, 184, 0.15);
   --bs-secondary-border-subtle: rgba(148, 163, 184, 0.30);
   --bs-secondary-text-emphasis: #cbd5e1;
+
+  /* Variáveis de Inputs Globais Padronizados (Dark Mode) */
+  --ps-input-bg: #152238;
+  --ps-input-color: #f8fafc;
+  --ps-input-border: #2e4363;
+  --ps-input-focus-border: #16a3af;
+  --ps-input-focus-ring: rgba(22, 163, 175, 0.25);
+  --ps-input-placeholder: #64748b;
+  --ps-input-group-bg: #101c30;
+  --ps-input-group-color: #94a3b8;
+  --ps-input-disabled-bg: #0e1828;
+  --ps-input-disabled-color: #64748b;
+  --ps-input-height: 44px;
+  --ps-input-radius: 0.5rem;
 }
 
 /* Tooltips Ultrarresponsivos, Transparentes ao Ponteiro do Mouse e Livres de Bloqueio */
@@ -2264,4 +2292,585 @@ img.existing-photo,
   background-color: rgba(239, 68, 68, 0.15) !important;
   color: #f87171 !important;
   border-color: rgba(248, 113, 113, 0.3) !important;
+}
+
+/* ==============================================================================
+   PADRONIZAÇÃO GLOBAL DE INPUTS E ELEMENTOS DE FORMULÁRIO (TODO O PAINEL ADMIN)
+   ============================================================================== */
+
+/* 1. Inputs de Texto, Números, Busca, Datas e Horas (Linha Única) */
+.form-control,
+.form-select,
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="number"],
+input[type="tel"],
+input[type="url"],
+input[type="search"],
+input[type="date"],
+input[type="time"],
+input[type="datetime-local"] {
+  min-height: var(--ps-input-height) !important;
+  height: var(--ps-input-height) !important;
+  padding: 0.55rem 0.95rem !important;
+  font-size: 0.9375rem !important;
+  line-height: 1.5 !important;
+  border-radius: var(--ps-input-radius) !important;
+  border: 1px solid var(--ps-input-border) !important;
+  background-color: var(--ps-input-bg) !important;
+  color: var(--ps-input-color) !important;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.04) !important;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease !important;
+}
+
+/* 2. Textareas (Múltiplas Linhas com Altura Dinâmica Adequada) */
+textarea.form-control,
+textarea {
+  min-height: 110px !important;
+  height: auto !important;
+  padding: 0.75rem 0.95rem !important;
+  font-size: 0.9375rem !important;
+  line-height: 1.55 !important;
+  border-radius: var(--ps-input-radius) !important;
+  border: 1px solid var(--ps-input-border) !important;
+  background-color: var(--ps-input-bg) !important;
+  color: var(--ps-input-color) !important;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.04) !important;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease !important;
+}
+
+/* 3. Estados de Foco (Focus Glow Global) */
+.form-control:focus,
+.form-select:focus,
+textarea.form-control:focus,
+input[type="text"]:focus,
+input[type="email"]:focus,
+input[type="password"]:focus,
+input[type="number"]:focus,
+input[type="tel"]:focus,
+input[type="url"]:focus,
+input[type="search"]:focus,
+input[type="date"]:focus,
+input[type="time"]:focus,
+input[type="datetime-local"]:focus,
+textarea:focus {
+  border-color: var(--ps-input-focus-border) !important;
+  background-color: var(--ps-input-bg) !important;
+  color: var(--ps-input-color) !important;
+  box-shadow: 0 0 0 0.25rem var(--ps-input-focus-ring) !important;
+  outline: 0 !important;
+}
+
+/* 4. Placeholders Unificados */
+.form-control::placeholder,
+textarea.form-control::placeholder,
+input::placeholder,
+textarea::placeholder {
+  color: var(--ps-input-placeholder) !important;
+  opacity: 0.9 !important;
+}
+
+/* 5. Inputs Desabilitados e Readonly */
+.form-control:disabled,
+.form-control[readonly],
+.form-select:disabled,
+textarea.form-control:disabled,
+textarea.form-control[readonly] {
+  background-color: var(--ps-input-disabled-bg) !important;
+  color: var(--ps-input-disabled-color) !important;
+  border-color: var(--ps-input-border) !important;
+  cursor: not-allowed !important;
+  opacity: 0.85 !important;
+}
+
+/* 6. Selects Nativos e Bootstrap Form-Select */
+select.form-control,
+select.form-select,
+select:not(.select2-hidden-accessible) {
+  min-height: var(--ps-input-height) !important;
+  height: var(--ps-input-height) !important;
+  padding: 0.55rem 2.25rem 0.55rem 0.95rem !important;
+  font-size: 0.9375rem !important;
+  border-radius: var(--ps-input-radius) !important;
+  border: 1px solid var(--ps-input-border) !important;
+  background-color: var(--ps-input-bg) !important;
+  color: var(--ps-input-color) !important;
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%2364748b' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 0.85rem center !important;
+  background-size: 16px 12px !important;
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+  cursor: pointer !important;
+}
+[data-bs-theme="dark"] select.form-control,
+[data-bs-theme="dark"] select.form-select,
+[data-bs-theme="dark"] select:not(.select2-hidden-accessible) {
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%2394a3b8' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e") !important;
+}
+
+/* 7. Padronização Completa do Select2 (Para Casar 100% com os Outros Inputs) */
+.select2-container {
+  width: 100% !important;
+  max-width: 100% !important;
+}
+.select2-container--default .select2-selection--single {
+  min-height: var(--ps-input-height) !important;
+  height: var(--ps-input-height) !important;
+  border-radius: var(--ps-input-radius) !important;
+  border: 1px solid var(--ps-input-border) !important;
+  background-color: var(--ps-input-bg) !important;
+  color: var(--ps-input-color) !important;
+  padding: 0.55rem 0.95rem !important;
+  display: flex !important;
+  align-items: center !important;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.04) !important;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease !important;
+}
+.select2-container--default .select2-selection--single .select2-selection__rendered {
+  padding-left: 0 !important;
+  padding-right: 1.75rem !important;
+  line-height: normal !important;
+  color: var(--ps-input-color) !important;
+  font-size: 0.9375rem !important;
+  font-weight: 500 !important;
+}
+.select2-container--default .select2-selection--single .select2-selection__placeholder {
+  color: var(--ps-input-placeholder) !important;
+}
+.select2-container--default .select2-selection--single .select2-selection__arrow {
+  height: 100% !important;
+  top: 0 !important;
+  right: 10px !important;
+  width: 20px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+.select2-container--default .select2-selection--single .select2-selection__arrow b {
+  border-color: var(--ps-input-placeholder) transparent transparent transparent !important;
+  border-width: 6px 5px 0 5px !important;
+}
+.select2-container--default.select2-container--open .select2-selection--single .select2-selection__arrow b {
+  border-color: transparent transparent var(--ps-input-placeholder) transparent !important;
+  border-width: 0 5px 6px 5px !important;
+}
+.select2-container--default.select2-container--open .select2-selection--single,
+.select2-container--default.select2-container--focus .select2-selection--single {
+  border-color: var(--ps-input-focus-border) !important;
+  box-shadow: 0 0 0 0.25rem var(--ps-input-focus-ring) !important;
+  outline: 0 !important;
+}
+
+/* Select2 Múltiplo */
+.select2-container--default .select2-selection--multiple {
+  min-height: var(--ps-input-height) !important;
+  border-radius: var(--ps-input-radius) !important;
+  border: 1px solid var(--ps-input-border) !important;
+  background-color: var(--ps-input-bg) !important;
+  color: var(--ps-input-color) !important;
+  padding: 0.35rem 0.65rem !important;
+}
+.select2-container--default .select2-selection--multiple .select2-selection__choice {
+  background-color: var(--ps-primary-subtle) !important;
+  border: 1px solid var(--ps-input-border) !important;
+  border-radius: 0.35rem !important;
+  padding: 0.2rem 0.55rem !important;
+  color: var(--ps-input-color) !important;
+  font-size: 0.85rem !important;
+  margin-top: 4px !important;
+  margin-bottom: 4px !important;
+}
+
+/* Dropdown Suspenso do Select2 */
+.select2-dropdown {
+  background-color: var(--ps-input-bg) !important;
+  border: 1px solid var(--ps-input-border) !important;
+  border-radius: var(--ps-input-radius) !important;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25) !important;
+  z-index: 1060 !important;
+  overflow: hidden !important;
+}
+.select2-search--dropdown {
+  padding: 0.65rem !important;
+  background-color: var(--ps-input-group-bg) !important;
+  border-bottom: 1px solid var(--ps-input-border) !important;
+}
+.select2-search--dropdown .select2-search__field {
+  min-height: 38px !important;
+  height: 38px !important;
+  border-radius: 0.375rem !important;
+  border: 1px solid var(--ps-input-border) !important;
+  background-color: var(--ps-input-bg) !important;
+  color: var(--ps-input-color) !important;
+  padding: 0.35rem 0.75rem !important;
+  font-size: 0.875rem !important;
+  outline: none !important;
+}
+.select2-search--dropdown .select2-search__field:focus {
+  border-color: var(--ps-input-focus-border) !important;
+  box-shadow: 0 0 0 0.2rem var(--ps-input-focus-ring) !important;
+}
+.select2-results__option {
+  padding: 0.55rem 0.85rem !important;
+  font-size: 0.9rem !important;
+  color: var(--ps-input-color) !important;
+  transition: background-color 0.15s ease !important;
+}
+.select2-container--default .select2-results__option--highlighted[aria-selected] {
+  background-color: var(--ps-primary) !important;
+  color: #ffffff !important;
+}
+.select2-container--default .select2-results__option[aria-selected="true"] {
+  background-color: var(--ps-primary-subtle) !important;
+  color: var(--ps-primary) !important;
+  font-weight: 600 !important;
+}
+
+/* 8. Input Groups (.input-group) Padronizados em Altura e Bordas Contínuas */
+.input-group {
+  display: flex !important;
+  align-items: stretch !important;
+  width: 100% !important;
+}
+.input-group > .form-control,
+.input-group > .form-select,
+.input-group > input,
+.input-group > .input-group-text,
+.input-group > .btn {
+  min-height: var(--ps-input-height) !important;
+  height: var(--ps-input-height) !important;
+}
+.input-group-text {
+  background-color: var(--ps-input-group-bg) !important;
+  color: var(--ps-input-group-color) !important;
+  border: 1px solid var(--ps-input-border) !important;
+  padding: 0.55rem 0.95rem !important;
+  font-size: 0.9375rem !important;
+  font-weight: 500 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+.input-group > :first-child:not(:last-child) {
+  border-top-left-radius: var(--ps-input-radius) !important;
+  border-bottom-left-radius: var(--ps-input-radius) !important;
+  border-top-right-radius: 0 !important;
+  border-bottom-right-radius: 0 !important;
+}
+.input-group > :last-child:not(:first-child) {
+  border-top-right-radius: var(--ps-input-radius) !important;
+  border-bottom-right-radius: var(--ps-input-radius) !important;
+  border-top-left-radius: 0 !important;
+  border-bottom-left-radius: 0 !important;
+}
+.input-group > :not(:first-child):not(:last-child) {
+  border-radius: 0 !important;
+}
+
+/* 9. Upload de Arquivo (input[type="file"]) */
+.form-control[type="file"],
+input[type="file"].form-control {
+  min-height: var(--ps-input-height) !important;
+  height: var(--ps-input-height) !important;
+  padding: 0.35rem 0.65rem !important;
+  line-height: 1.5 !important;
+  display: flex !important;
+  align-items: center !important;
+}
+.form-control[type="file"]::file-selector-button,
+input[type="file"].form-control::file-selector-button {
+  background-color: var(--ps-primary-subtle) !important;
+  color: var(--ps-primary) !important;
+  border: 0 !important;
+  border-radius: 0.375rem !important;
+  padding: 0.35rem 0.85rem !important;
+  margin-right: 0.85rem !important;
+  font-size: 0.85rem !important;
+  font-weight: 600 !important;
+  cursor: pointer !important;
+  transition: all 0.2s ease !important;
+}
+.form-control[type="file"]::file-selector-button:hover,
+input[type="file"].form-control::file-selector-button:hover {
+  background-color: var(--ps-primary) !important;
+  color: #ffffff !important;
+}
+
+/* 10. Calendários e Relógios (Data e Hora com Ícones Nítidos no Dark Mode) */
+[data-bs-theme="dark"] input[type="date"]::-webkit-calendar-picker-indicator,
+[data-bs-theme="dark"] input[type="time"]::-webkit-calendar-picker-indicator,
+[data-bs-theme="dark"] input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+  filter: invert(0.85) brightness(1.2) !important;
+  cursor: pointer !important;
+}
+
+/* 11. Labels dos Formulários (Tipografia e Alinhamento Harmonioso) */
+label,
+.form-label,
+.control-label,
+.col-form-label {
+  font-size: 0.875rem !important;
+  font-weight: 600 !important;
+  color: var(--bs-heading-color, #1e293b) !important;
+  margin-bottom: 0.35rem !important;
+  letter-spacing: 0.01em !important;
+}
+
+/* 12. Busca e Filtros das Tabelas DataTables (Harmonizados com o Padrão) */
+.dataTables_wrapper .dataTables_filter input {
+  min-height: 38px !important;
+  height: 38px !important;
+  border-radius: 0.45rem !important;
+  padding: 0.35rem 0.85rem !important;
+  font-size: 0.875rem !important;
+  border: 1px solid var(--ps-input-border) !important;
+  background-color: var(--ps-input-bg) !important;
+  color: var(--ps-input-color) !important;
+  outline: none !important;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease !important;
+}
+.dataTables_wrapper .dataTables_filter input:focus {
+  border-color: var(--ps-input-focus-border) !important;
+  box-shadow: 0 0 0 0.2rem var(--ps-input-focus-ring) !important;
+}
+.dataTables_wrapper .dataTables_length select {
+  min-height: 38px !important;
+  height: 38px !important;
+  border-radius: 0.45rem !important;
+  padding: 0.35rem 2rem 0.35rem 0.75rem !important;
+  font-size: 0.875rem !important;
+  border: 1px solid var(--ps-input-border) !important;
+  background-color: var(--ps-input-bg) !important;
+  color: var(--ps-input-color) !important;
+}
+
+/* 13. Dropzone Padronizado Global de Arrasta e Solta com Hover Informativo */
+.ps-dropzone-wrapper {
+  position: relative;
+  width: 100%;
+}
+
+.ps-dropzone {
+  position: relative;
+  width: 100%;
+  border: 2px dashed var(--bs-border-color, #cbd5e1);
+  border-radius: 1rem;
+  background-color: var(--bs-tertiary-bg, #f8fafc);
+  cursor: pointer;
+  overflow: hidden !important;
+  box-sizing: border-box;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  min-height: 180px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ps-dropzone:hover {
+  border-color: var(--ps-primary, #0a6b74) !important;
+  background-color: rgba(10, 107, 116, 0.03);
+  box-shadow: 0 4px 16px rgba(10, 107, 116, 0.08);
+}
+
+.ps-dropzone.ps-dragover {
+  border-color: var(--ps-primary, #0a6b74) !important;
+  border-style: solid !important;
+  background-color: rgba(10, 107, 116, 0.08) !important;
+  transform: scale(1.008);
+  box-shadow: 0 8px 24px rgba(10, 107, 116, 0.15);
+}
+
+/* Conteúdo no Estado Vazio */
+.ps-dropzone-content {
+  padding: 1.5rem 1rem;
+  text-align: center;
+  width: 100%;
+  transition: all 0.25s ease;
+}
+
+.ps-dropzone .ps-dropzone-icon {
+  font-size: 2.5rem;
+  color: var(--ps-primary, #0a6b74);
+  margin-bottom: 0.5rem;
+  transition: transform 0.25s ease;
+}
+
+.ps-dropzone:hover .ps-dropzone-icon {
+  transform: translateY(-3px) scale(1.05);
+}
+
+.ps-dropzone .ps-empty-hover-dim {
+  opacity: 0.85;
+  transition: all 0.25s ease;
+}
+
+.ps-dropzone:hover .ps-empty-hover-dim {
+  opacity: 1;
+  transform: translateY(-2px);
+  box-shadow: 0 2px 8px rgba(10, 107, 116, 0.2);
+}
+
+/* Container de Prévia da Imagem (Totalmente Contido no Box) */
+.ps-dropzone-preview {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.ps-preview-img-box {
+  position: relative;
+  max-width: 100%;
+  max-height: 250px;
+  border-radius: 0.75rem;
+  overflow: hidden;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+  border: 1px solid var(--bs-border-color-translucent, rgba(0, 0, 0, 0.1));
+  background-color: #000000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ps-preview-img {
+  max-height: 250px;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+  display: block;
+  border-radius: 0.75rem;
+  transition: transform 0.35s ease;
+}
+
+.ps-dropzone:hover .ps-preview-img {
+  transform: scale(1.02);
+}
+
+/* Botão de Remover Interno (X) */
+.ps-btn-remove {
+  position: absolute !important;
+  top: 10px !important;
+  right: 10px !important;
+  z-index: 12 !important;
+  width: 32px !important;
+  height: 32px !important;
+  padding: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border-radius: 50% !important;
+  background-color: rgba(220, 53, 69, 0.9) !important;
+  color: #ffffff !important;
+  border: 2px solid #ffffff !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3) !important;
+  transition: all 0.2s ease !important;
+  cursor: pointer !important;
+}
+
+.ps-btn-remove:hover {
+  background-color: #dc3545 !important;
+  transform: scale(1.1) !important;
+  box-shadow: 0 4px 12px rgba(220, 53, 69, 0.5) !important;
+}
+
+/* Overlay Informativo de Dimensões e Tamanho (Exibido estritamente no HOVER) */
+.ps-dropzone-hover-overlay {
+  position: absolute !important;
+  bottom: 0 !important;
+  left: 0 !important;
+  width: 100% !important;
+  padding: 1.25rem 1rem 0.85rem !important;
+  background: linear-gradient(0deg, rgba(10, 25, 47, 0.95) 0%, rgba(10, 25, 47, 0.82) 65%, rgba(10, 25, 47, 0) 100%) !important;
+  backdrop-filter: blur(4px) !important;
+  -webkit-backdrop-filter: blur(4px) !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+  transform: translateY(10px) !important;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1) !important;
+  pointer-events: none !important;
+  z-index: 10 !important;
+  text-align: center !important;
+  box-sizing: border-box !important;
+}
+
+.ps-dropzone:hover .ps-dropzone-hover-overlay,
+.ps-preview-img-box:hover .ps-dropzone-hover-overlay {
+  opacity: 1 !important;
+  visibility: visible !important;
+  transform: translateY(0) !important;
+}
+
+.ps-dropzone-hover-overlay .ps-dim-actual-badge {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  background: rgba(10, 107, 116, 0.9);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+
+.ps-dropzone-hover-overlay .ps-dim-recommended-text {
+  font-size: 0.78rem;
+  color: rgba(255, 255, 255, 0.85);
+  font-weight: 600;
+}
+
+.ps-dropzone-hover-overlay .ps-action-hint {
+  font-size: 0.72rem;
+  color: rgba(255, 255, 255, 0.65);
+}
+
+/* 14. Tooltips Padronizados Globais (Estilo Hospitalar Glassmorphism de Alta Precisão) */
+.tooltip {
+  pointer-events: none !important;
+  z-index: 1090 !important;
+}
+
+.tooltip .tooltip-inner {
+  background: rgba(10, 25, 47, 0.94) !important;
+  backdrop-filter: blur(8px) !important;
+  -webkit-backdrop-filter: blur(8px) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  border-radius: 0.5rem !important;
+  padding: 0.45rem 0.85rem !important;
+  font-size: 0.8125rem !important;
+  font-weight: 600 !important;
+  line-height: 1.4 !important;
+  letter-spacing: 0.2px !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3) !important;
+  text-align: center !important;
+  max-width: 280px !important;
+}
+
+.tooltip.bs-tooltip-top .tooltip-arrow::before {
+  border-top-color: rgba(10, 25, 47, 0.94) !important;
+}
+
+.tooltip.bs-tooltip-bottom .tooltip-arrow::before {
+  border-bottom-color: rgba(10, 25, 47, 0.94) !important;
+}
+
+.tooltip.bs-tooltip-start .tooltip-arrow::before {
+  border-left-color: rgba(10, 25, 47, 0.94) !important;
+}
+
+.tooltip.bs-tooltip-end .tooltip-arrow::before {
+  border-right-color: rgba(10, 25, 47, 0.94) !important;
+}
+
+/* Modo Escuro */
+[data-bs-theme="dark"] .tooltip .tooltip-inner {
+  background: rgba(13, 27, 36, 0.96) !important;
+  border-color: rgba(16, 185, 129, 0.3) !important;
+  color: #f1f5f9 !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5) !important;
 }

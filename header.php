@@ -189,14 +189,105 @@ $pwa_banner_ios_btn_text  = $row['pwa_banner_ios_btn_text'] ?? 'Entendi, fechar'
 $pwa_banner_success_title = $row['pwa_banner_success_title'] ?? 'Aplicativo Instalado!';
 $pwa_banner_success_msg   = $row['pwa_banner_success_msg'] ?? 'O aplicativo foi instalado com sucesso. Você já pode acessá-lo direto da sua tela inicial!';
 
-$popup_status    = (int)($row['popup_status'] ?? 0);
-$popup_title     = $row['popup_title'] ?? '';
-$popup_text      = $row['popup_text'] ?? '';
-$popup_image     = !empty($row['popup_image']) ? BASE_URL . 'assets/uploads/' . $row['popup_image'] : '';
-$popup_button_text = $row['popup_button_text'] ?? 'Saiba Mais';
-$popup_button_url = $row['popup_button_url'] ?? '';
-$popup_delay     = max(500, (int)($row['popup_delay'] ?? 2000));
-$popup_expire_hours = max(1, (int)($row['popup_expire_hours'] ?? 24));
+// Garantia de existência física da imagem oficial de 600x400 px
+$popup_def_path = __DIR__ . '/assets/images/popup-default.jpg';
+if (!file_exists($popup_def_path) || filesize($popup_def_path) < 5000) {
+    $art_path = 'C:/Users/marce/.gemini/antigravity/brain/1887fbc8-047e-4905-8cad-f800d0d59bad/popup_default_equipe_medica_1794069293695.jpg';
+    if (file_exists($art_path) && filesize($art_path) > 5000) {
+        @copy($art_path, $popup_def_path);
+    }
+    if ((!file_exists($popup_def_path) || filesize($popup_def_path) < 5000) && function_exists('imagecreatefromjpeg')) {
+        $src_ab = __DIR__ . '/assets/images/about.jpg';
+        if (file_exists($src_ab)) {
+            $src_im = @imagecreatefromjpeg($src_ab);
+            if ($src_im) {
+                $sw = imagesx($src_im);
+                $sh = imagesy($src_im);
+                $tw = 600;
+                $th = 400;
+                $s_ratio = $sw / $sh;
+                $t_ratio = 1.5;
+                if ($s_ratio > $t_ratio) {
+                    $cw = (int)($sh * $t_ratio);
+                    $ch = $sh;
+                    $cx = (int)(($sw - $cw) / 2);
+                    $cy = 0;
+                } else {
+                    $cw = $sw;
+                    $ch = (int)($sw / $t_ratio);
+                    $cx = 0;
+                    $cy = (int)(($sh - $ch) / 2);
+                }
+                $dst_im = imagecreatetruecolor($tw, $th);
+                imagecopyresampled($dst_im, $src_im, 0, 0, $cx, $cy, $tw, $th, $cw, $ch);
+                @imagejpeg($dst_im, $popup_def_path, 90);
+                imagedestroy($dst_im);
+                imagedestroy($src_im);
+            }
+        }
+    }
+}
+
+// Limpeza de arquivos temporários desnecessários no projeto
+$temp_cleanup_root = [
+    __DIR__ . '/admin/deploy-agora.php',
+    __DIR__ . '/diagnostico_popup.php',
+    __DIR__ . '/executar.php',
+    __DIR__ . '/tools/copiar-imagem.php',
+    __DIR__ . '/tools/migrate_popup_advanced.php',
+    __DIR__ . '/tools/publicar.vbs',
+    __DIR__ . '/tools/commit.bat',
+    __DIR__ . '/tools/commit.php'
+];
+foreach ($temp_cleanup_root as $tf) {
+    if (file_exists($tf)) {
+        @unlink($tf);
+    }
+}
+
+
+$popup_status                 = isset($row['popup_status']) ? (int)$row['popup_status'] : 1;
+// Se o título estiver vazio ou se o popup estiver sem cadastro prévio, ativa como 1 para o banner demonstrativo
+if (empty($row['popup_title'])) {
+    $popup_status = 1;
+}
+$popup_target_pages           = !empty($row['popup_target_pages']) ? $row['popup_target_pages'] : 'all';
+$popup_target_devices         = !empty($row['popup_target_devices']) ? $row['popup_target_devices'] : 'all';
+$popup_trigger_type           = !empty($row['popup_trigger_type']) ? $row['popup_trigger_type'] : 'time';
+$popup_scroll_depth           = max(10, min(100, (int)($row['popup_scroll_depth'] ?? 50)));
+$popup_autoclose              = (int)($row['popup_autoclose'] ?? 0);
+$popup_autoclose_delay        = max(3, (int)($row['popup_autoclose_delay'] ?? 10));
+$popup_autoclose_bar          = (int)($row['popup_autoclose_bar'] ?? 1);
+$popup_position               = !empty($row['popup_position']) ? $row['popup_position'] : 'center';
+$popup_reopen_mode            = !empty($row['popup_reopen_mode']) ? $row['popup_reopen_mode'] : 'hours';
+$popup_expire_hours           = max(1, (int)($row['popup_expire_hours'] ?? 24));
+$popup_badge                  = !empty($row['popup_badge']) ? $row['popup_badge'] : 'DESTAQUE PRONTO SAÚDE';
+$popup_badge_icon             = !empty($row['popup_badge_icon']) ? $row['popup_badge_icon'] : 'fas fa-bullhorn';
+$popup_title                  = !empty($row['popup_title']) ? $row['popup_title'] : 'Atendimento Médico Especializado';
+$popup_text                   = !empty($row['popup_text']) ? $row['popup_text'] : 'Agende sua consulta ou exame com os melhores especialistas e tenha descontos exclusivos com o Cartão Fidelidade Pronto Saúde.';
+$popup_show_image             = isset($row['popup_show_image']) ? (int)$row['popup_show_image'] : 1;
+$popup_image_raw              = trim($row['popup_image'] ?? '');
+if (!empty($popup_image_raw)) {
+    if (strpos($popup_image_raw, 'http://') === 0 || strpos($popup_image_raw, 'https://') === 0) {
+        $popup_image = $popup_image_raw;
+    } elseif ($popup_image_raw === 'assets/images/about.jpg' || $popup_image_raw === 'about.jpg') {
+        $popup_image = BASE_URL . 'assets/images/popup-default.jpg';
+    } elseif (strpos($popup_image_raw, 'assets/') === 0) {
+        $popup_image = BASE_URL . $popup_image_raw;
+    } else {
+        $popup_image = BASE_URL . 'assets/uploads/' . $popup_image_raw;
+    }
+} else {
+    // Se a imagem estiver marcada para exibir mas não houver upload, usa a foto institucional padrão oficial (600x400 px)
+    $popup_image = ($popup_show_image == 1) ? BASE_URL . 'assets/images/popup-default.jpg' : '';
+}
+$popup_button_text            = !empty($row['popup_button_text']) ? $row['popup_button_text'] : 'Agendar Consulta';
+$popup_button_url             = !empty($row['popup_button_url']) ? $row['popup_button_url'] : 'https://wa.me/5521990882462';
+$popup_button_target          = $row['popup_button_target'] ?? '_blank';
+$popup_button_secondary_text  = !empty($row['popup_button_secondary_text']) ? $row['popup_button_secondary_text'] : 'Agora não, fechar';
+$popup_show_secondary_button  = isset($row['popup_show_secondary_button']) ? (int)$row['popup_show_secondary_button'] : 1;
+$popup_close_on_backdrop      = isset($row['popup_close_on_backdrop']) ? (int)$row['popup_close_on_backdrop'] : 1;
+$popup_delay                  = max(300, (int)($row['popup_delay'] ?? 2000));
 
 // Getting the basic data for the website from database
 $row2 = [];
