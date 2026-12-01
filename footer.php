@@ -104,8 +104,12 @@ if (strlen($whats_clean) <= 11) {
     </div>
 </footer>
 
-<!-- BOTÃO VOLTAR AO TOPO FLUTUANTE -->
+<!-- BOTÃO VOLTAR AO TOPO FLUTUANTE COM PROGRESSO DE ROLAGEM -->
 <button type="button" id="btnVoltarAoTopo" class="btn-voltar-topo" aria-label="Voltar ao início da página" title="Voltar ao Topo">
+    <svg class="scroll-progress-ring" width="38" height="38" viewBox="0 0 38 38" aria-hidden="true">
+        <circle class="scroll-progress-bg" cx="19" cy="19" r="16.5"></circle>
+        <circle class="scroll-progress-bar" cx="19" cy="19" r="16.5"></circle>
+    </svg>
     <i class="fas fa-arrow-up"></i>
 </button>
 
@@ -351,15 +355,42 @@ $(function () {
         });
     }
 
-    // Botão Voltar ao Topo
+    // Botão Voltar ao Topo com anel animado de progresso ao rolar a página
     if ($btnTopo.length) {
-        $(window).on('scroll', function() {
-            if ($(this).scrollTop() > 300) {
+        var $progressCircle = $btnTopo.find('.scroll-progress-bar');
+        var circleCircumference = 2 * Math.PI * 16.5;
+        if ($progressCircle.length) {
+            $progressCircle.css({
+                strokeDasharray: circleCircumference,
+                strokeDashoffset: circleCircumference
+            });
+        }
+
+        function atualizarBotaoVoltarTopo() {
+            var scrollTop = $(window).scrollTop();
+            var docHeight = $(document).height() - $(window).height();
+            var progress = docHeight > 0 ? Math.min(1, Math.max(0, scrollTop / docHeight)) : 0;
+
+            if ($progressCircle.length) {
+                $progressCircle.css('strokeDashoffset', circleCircumference * (1 - progress));
+            }
+
+            var popupAberto = $popupSupport.length && $popupSupport.hasClass('show');
+            if (scrollTop > 180 && !popupAberto) {
                 $btnTopo.addClass('visible');
             } else {
                 $btnTopo.removeClass('visible');
             }
+        }
+
+        $(window).on('scroll resize', atualizarBotaoVoltarTopo);
+        $btnWhatsappFloat.on('click', function() {
+            setTimeout(atualizarBotaoVoltarTopo, 20);
         });
+        $(document).on('click keydown', function() {
+            setTimeout(atualizarBotaoVoltarTopo, 20);
+        });
+        atualizarBotaoVoltarTopo();
 
         $btnTopo.on('click', function(e) {
             e.preventDefault();

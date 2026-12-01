@@ -1063,7 +1063,6 @@ $email   = $row2['dep_email'] ?? '';
                                 <a href="<?= $p_url; ?>" class="android-nav-item <?= $p_active ? 'active' : ''; ?>">
                                     <div class="android-item-icon"><i class="<?= $drawer_icon; ?>"></i></div>
                                     <span class="android-item-text"><?= htmlspecialchars($p_item['menu_name']); ?></span>
-                                    <i class="fas fa-chevron-right android-item-arrow"></i>
                                 </a>
                             <?php endif; ?>
                         <?php endforeach; ?>

@@ -1298,28 +1298,80 @@ body.ps-foco-body {
 
 .btn-voltar-topo {
     position: fixed;
-    bottom: 24px;
-    left: 24px;
-    width: 44px;
-    height: 44px;
-    background: rgba(7, 71, 77, 0.88);
-    color: #ffffff;
+    bottom: 98px;
+    right: 35px;
+    width: 38px;
+    height: 38px;
+    background: rgba(255, 255, 255, 0.94);
+    color: var(--ps-primary, #0a6b74);
     border: none;
     border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 1rem;
+    font-size: 0.8rem;
     cursor: pointer;
-    z-index: 1030;
-    box-shadow: var(--ps-shadow-card);
-    transition: var(--ps-transition);
+    z-index: 1040;
+    box-shadow: 0 4px 14px rgba(7, 24, 34, 0.16);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    transition: opacity 0.25s ease, visibility 0.25s ease, transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s ease, color 0.2s ease;
     opacity: 0;
     visibility: hidden;
+    transform: translateY(10px) scale(0.88);
+    padding: 0;
+}
+.btn-voltar-topo .scroll-progress-ring {
+    position: absolute;
+    inset: 0;
+    width: 38px;
+    height: 38px;
+    transform: rotate(-90deg);
+    pointer-events: none;
+}
+.btn-voltar-topo .scroll-progress-bg {
+    fill: none;
+    stroke: rgba(10, 107, 116, 0.16);
+    stroke-width: 2.5;
+}
+.btn-voltar-topo .scroll-progress-bar {
+    fill: none;
+    stroke: var(--ps-secondary, #10b981);
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-dasharray: 103.67;
+    stroke-dashoffset: 103.67;
+    transition: stroke-dashoffset 0.12s linear;
+}
+.btn-voltar-topo i {
+    position: relative;
+    z-index: 1;
+    transition: transform 0.2s ease;
 }
 .btn-voltar-topo.visible {
     opacity: 1;
     visibility: visible;
+    transform: translateY(0) scale(1);
+}
+.btn-voltar-topo:hover {
+    background: var(--ps-primary, #0a6b74);
+    color: #ffffff;
+    box-shadow: 0 6px 18px rgba(10, 107, 116, 0.28);
+}
+.btn-voltar-topo:hover i {
+    transform: translateY(-2px);
+}
+[data-bs-theme="dark"] .btn-voltar-topo {
+    background: rgba(15, 23, 42, 0.92);
+    color: #34d399;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+}
+[data-bs-theme="dark"] .btn-voltar-topo .scroll-progress-bg {
+    stroke: rgba(255, 255, 255, 0.14);
+}
+[data-bs-theme="dark"] .btn-voltar-topo:hover {
+    background: var(--ps-primary, #0a6b74);
+    color: #ffffff;
 }
 /* ==============================================================================
    8. ESTILOS DAS PÁGINAS INTERNAS (ARQUITETURA MULTIPAGE PRONTO SAÚDE)
