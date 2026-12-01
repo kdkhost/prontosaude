@@ -30,11 +30,15 @@ if (file_exists(__DIR__ . '/.maintenance')) {
     $is_maintenance = true;
 }
 
-if ($is_maintenance && empty($_SESSION['user'])) {
-    $current_script = basename($_SERVER['SCRIPT_NAME'] ?? '');
-    if ($current_script !== 'manutencao.php' && $current_script !== 'login.php') {
-        header('Location: ' . BASE_URL . 'manutencao.php');
-        exit;
+if ($is_maintenance) {
+    if (empty($_SESSION['user'])) {
+        $current_script = basename($_SERVER['SCRIPT_NAME'] ?? '');
+        if ($current_script !== 'manutencao.php' && $current_script !== 'login.php') {
+            header('Location: ' . BASE_URL . 'manutencao.php');
+            exit;
+        }
+    } elseif (function_exists('pronto_set_admin_preview_notice')) {
+        pronto_set_admin_preview_notice('Modo Manutenção ativo para visitantes (visualização liberada ao administrador).');
     }
 }
 
@@ -325,6 +329,8 @@ $email   = $row2['dep_email'] ?? '';
         }
 
         // Bloqueio de rota segura caso a página tenha sido desativada pelo administrador
+        // Regra Global: administrador logado consegue abrir e visualizar qualquer página em tempo real ("Ver no Site")
+        $is_admin_preview = function_exists('pronto_is_admin_logged') && pronto_is_admin_logged();
         $cur_page_clean = strtolower(str_replace('.php', '', $cur_page));
         if ($cur_page !== 'index.php' && $cur_page_clean !== 'page' && !empty($cur_page_clean) && function_exists('pronto_is_page_active')) {
             $route_active = pronto_is_page_active($cur_page_clean, $pdo);
@@ -333,14 +339,22 @@ $email   = $row2['dep_email'] ?? '';
                 $route_active = pronto_is_page_active('medicos', $pdo);
             }
             if (!$route_active) {
-                header("Location: " . BASE_URL . "?pagina_indisponivel=" . urlencode($cur_page_clean));
-                exit;
+                if (!$is_admin_preview) {
+                    header("Location: " . BASE_URL . "?pagina_indisponivel=" . urlencode($cur_page_clean));
+                    exit;
+                } elseif (function_exists('pronto_set_admin_preview_notice')) {
+                    pronto_set_admin_preview_notice('Esta página está desativada para o público (Modo Preview do Administrador).');
+                }
             }
         }
         if ($cur_page === 'page.php' && !empty($req_slug) && function_exists('pronto_is_page_active')) {
             if (!pronto_is_page_active($req_slug, $pdo)) {
-                header("Location: " . BASE_URL . "?pagina_indisponivel=" . urlencode($req_slug));
-                exit;
+                if (!$is_admin_preview) {
+                    header("Location: " . BASE_URL . "?pagina_indisponivel=" . urlencode($req_slug));
+                    exit;
+                } elseif (function_exists('pronto_set_admin_preview_notice')) {
+                    pronto_set_admin_preview_notice('Esta página está desativada para o público (Modo Preview do Administrador).');
+                }
             }
         }
 

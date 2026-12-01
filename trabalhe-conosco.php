@@ -29,7 +29,12 @@
 		</div>
 
 		<?php
-			$statement = $pdo->prepare("SELECT * FROM tbl_trabalhe WHERE status=1 ORDER BY id DESC");
+			$is_admin_vagas_preview = function_exists('pronto_is_admin_logged') && pronto_is_admin_logged();
+			if ($is_admin_vagas_preview) {
+				$statement = $pdo->prepare("SELECT * FROM tbl_trabalhe ORDER BY status DESC, id DESC");
+			} else {
+				$statement = $pdo->prepare("SELECT * FROM tbl_trabalhe WHERE status=1 ORDER BY id DESC");
+			}
 			$statement->execute();
 			$vagas = $statement->fetchAll(PDO::FETCH_ASSOC);
 			$total_vagas = count($vagas);
@@ -38,25 +43,28 @@
 		<div class="row">
 			<?php if($total_vagas > 0): ?>
 				<?php foreach ($vagas as $row): 
+					$vaga_aberta = ((int)($row['status'] ?? 0) === 1);
 					$foto_vaga = (!empty($row['foto']) && file_exists('assets/uploads/' . $row['foto'])) 
 								 ? BASE_URL . 'assets/uploads/' . $row['foto'] 
 								 : BASE_URL . 'assets/images/sem-foto.gif';
-					$salario_text = (!empty(trim($row['salario'] ?? ''))) ? htmlspecialchars($row['salario']) : 'A Combinar';
-					$whats_text = urlencode("Olá! Gostaria de me candidatar para a vaga de: *" . $row['titulo'] . "* anunciada no site da Pronto Saúde.");
+					$salario_clean = trim(strip_tags((string)($row['salario'] ?? '')));
+					$local_clean   = trim(strip_tags((string)($row['local'] ?? '')));
+					$salario_text  = ($salario_clean !== '') ? htmlspecialchars($salario_clean) : 'A Combinar';
+					$whats_text    = urlencode("Olá! Gostaria de me candidatar para a vaga de: *" . $row['titulo'] . "* anunciada no site da Pronto Saúde.");
 				?>
 				<div class="col-sm-6 col-md-4">
 					<div class="service-card-box h-100" style="margin-bottom: 30px;">
 						<div class="photo" style="background-image:url(<?= $foto_vaga; ?>); height: 200px; position: relative;">
-							<span class="service-card-price-badge" style="background: rgba(16, 185, 129, 0.95);">
-								<i class="fa fa-briefcase me-1"></i> Vaga Aberta
+							<span class="service-card-price-badge" style="background: <?= $vaga_aberta ? 'rgba(16, 185, 129, 0.95)' : 'rgba(245, 158, 11, 0.95)'; ?>;">
+								<i class="fa fa-briefcase me-1"></i> <?= $vaga_aberta ? 'Vaga Aberta' : 'Pausada (Preview Admin)'; ?>
 							</span>
 						</div>
 						<div class="text">
 							<h3><?= htmlspecialchars($row['titulo']); ?></h3>
 							
-							<?php if(!empty($row['local'])): ?>
+							<?php if($local_clean !== ''): ?>
 								<p style="margin-bottom: 6px; font-size: 0.88rem; color: #64748b;">
-									<i class="fa fa-map-marker text-primary" style="margin-right: 5px;"></i> <?= htmlspecialchars($row['local']); ?>
+									<i class="fa fa-map-marker text-primary" style="margin-right: 5px;"></i> <?= htmlspecialchars($local_clean); ?>
 								</p>
 							<?php endif; ?>
 

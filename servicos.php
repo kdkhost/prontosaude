@@ -54,7 +54,13 @@ $exames_slugs = ['exames-laboratoriais', 'usg', 'toxicologico', 'dna', 'teste-de
 	</div>
 </div>
 
-<?php if($home_status_service == 1): ?>
+<?php
+$is_admin_servicos_preview = function_exists('pronto_is_admin_logged') && pronto_is_admin_logged();
+if ($home_status_service != 1 && $is_admin_servicos_preview && function_exists('pronto_set_admin_preview_notice')) {
+	pronto_set_admin_preview_notice('A seção de Serviços está desativada para o público (Modo Preview do Administrador).');
+}
+if ($home_status_service == 1 || $is_admin_servicos_preview):
+?>
 <!-- Service Start -->
 <section class="ps-foco-services section-servicos" id="servicos" style="padding: 70px 0;">
 	<div class="container">

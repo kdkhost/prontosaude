@@ -215,11 +215,7 @@ foreach ($pages as $p) {
 							$is_active = ($row['status'] === 'Active');
 
 							// Determina a URL no portal público
-							if ($is_system) {
-								$live_url = (strpos($row['page_slug'], '.php') !== false) ? BASE_URL . $row['page_slug'] : BASE_URL . $row['page_slug'] . '.php';
-							} else {
-								$live_url = (strpos($row['page_slug'], '.php') !== false) ? BASE_URL . $row['page_slug'] : BASE_URL . 'page/' . $row['page_slug'];
-							}
+							$live_url = function_exists('pronto_get_page_public_url') ? pronto_get_page_public_url($row['page_slug']) : (BASE_URL . 'page/' . $row['page_slug']);
 						?>
 						<tr class="page-row" data-id="<?= $row['page_id']; ?>" data-status="<?= $is_active ? 'active' : 'inactive'; ?>" data-system="<?= $is_system ? 'system' : 'custom'; ?>">
 							<td class="text-center text-muted fw-semibold"><?= $row['page_id']; ?></td>

@@ -60,7 +60,12 @@ foreach ($result as $row) {
 <!-- Banner End -->
 
 <?php
-if($home_status_service == 1): ?>
+$is_admin_conv_preview = function_exists('pronto_is_admin_logged') && pronto_is_admin_logged();
+if ($home_status_service != 1 && $is_admin_conv_preview && function_exists('pronto_set_admin_preview_notice')) {
+	pronto_set_admin_preview_notice('A seção de Serviços está desativada para o público (Modo Preview do Administrador).');
+}
+if ($home_status_service == 1 || $is_admin_conv_preview):
+?>
 
 <!-- Service Start -->
 <section class="service-v1">

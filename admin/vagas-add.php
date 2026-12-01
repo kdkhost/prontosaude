@@ -178,7 +178,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['form1']) || $is_ajax
                 </ol>
             </div>
             <div class="d-flex flex-wrap align-items-center gap-2">
-                <a href="../page.php?slug=trabalhe-conosco" target="_blank" rel="noopener" class="btn btn-outline-info btn-sm rounded-pill px-3 shadow-sm" data-bs-toggle="tooltip" title="Visualizar página Trabalhe Conosco no site público">
+                <a href="<?= BASE_URL; ?>trabalhe-conosco.php" target="_blank" rel="noopener" class="btn btn-outline-info btn-sm rounded-pill px-3 shadow-sm" data-bs-toggle="tooltip" title="Visualizar página Trabalhe Conosco no site público">
                     <i class="bi bi-box-arrow-up-right me-1"></i> Ver no Site
                 </a>
                 <a href="trabalhe-conosco.php" class="btn btn-outline-primary btn-sm rounded-pill px-3 shadow-sm" data-bs-toggle="tooltip" title="Ver listagem geral de vagas cadastradas">

@@ -674,5 +674,18 @@ $(function () {
     }, true);
 });
 </script>
+<?php if (!empty($GLOBALS['ps_admin_preview_notice']) && function_exists('pronto_is_admin_logged') && pronto_is_admin_logged()): ?>
+<div id="psAdminPreviewBanner" style="position:fixed;bottom:16px;left:16px;z-index:9990;max-width:440px;background:rgba(15,23,42,0.92);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#f8fafc;border:1px solid rgba(245,158,11,0.55);border-radius:12px;padding:10px 14px;box-shadow:0 10px 28px rgba(0,0,0,0.3);display:flex;align-items:center;gap:10px;font-size:0.82rem;line-height:1.35;">
+    <span style="display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:8px;background:rgba(245,158,11,0.2);color:#fbbf24;flex-shrink:0;">
+        <i class="fas fa-eye"></i>
+    </span>
+    <div style="flex:1;min-width:0;">
+        <div style="font-weight:700;color:#fbbf24;font-size:0.75rem;text-transform:uppercase;letter-spacing:.04em;">Modo Preview Admin</div>
+        <div><?= htmlspecialchars($GLOBALS['ps_admin_preview_notice'], ENT_QUOTES, 'UTF-8'); ?></div>
+    </div>
+    <a href="<?= BASE_URL; ?>admin/page.php" style="background:#0a6b74;color:#fff;text-decoration:none;padding:5px 10px;border-radius:8px;font-weight:600;white-space:nowrap;font-size:0.76rem;">Painel</a>
+    <button type="button" onclick="var b=document.getElementById('psAdminPreviewBanner');if(b)b.remove();" aria-label="Fechar aviso" style="background:transparent;border:0;color:#94a3b8;font-size:1.1rem;line-height:1;padding:0 2px;cursor:pointer;">&times;</button>
+</div>
+<?php endif; ?>
 </body>
 </html>

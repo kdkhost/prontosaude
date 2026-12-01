@@ -5,10 +5,19 @@
 $slug = trim((string)($_REQUEST['slug'] ?? ''), " \t\n\r\0\x0B/");
 $row = null;
 
+$is_admin_preview = function_exists('pronto_is_admin_logged') && pronto_is_admin_logged();
 if (!empty($slug)) {
-	$statement = $pdo->prepare("SELECT * FROM tbl_doctor WHERE slug=? AND status='Active' LIMIT 1");
-	$statement->execute(array($slug));
+	if ($is_admin_preview) {
+		$statement = $pdo->prepare("SELECT * FROM tbl_doctor WHERE slug=? LIMIT 1");
+		$statement->execute(array($slug));
+	} else {
+		$statement = $pdo->prepare("SELECT * FROM tbl_doctor WHERE slug=? AND status='Active' LIMIT 1");
+		$statement->execute(array($slug));
+	}
 	$row = $statement->fetch(PDO::FETCH_ASSOC);
+	if ($row && ($row['status'] ?? '') !== 'Active' && $is_admin_preview && function_exists('pronto_set_admin_preview_notice')) {
+		pronto_set_admin_preview_notice('Este perfil médico está inativo para o público (Modo Preview do Administrador).');
+	}
 }
 
 if (!$row) {

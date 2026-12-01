@@ -9,15 +9,25 @@ if(empty($slug))
 	exit;
 }
 
-// Getting the detailed data of a page from page slug
-$statement = $pdo->prepare("SELECT * FROM tbl_page WHERE page_slug=? AND status=?");
-$statement->execute(array($slug, 'Active'));
+// Getting the detailed data of a page from page slug (administrador logado pode visualizar mesmo se desativada)
+$is_admin_preview = function_exists('pronto_is_admin_logged') && pronto_is_admin_logged();
+if ($is_admin_preview) {
+	$statement = $pdo->prepare("SELECT * FROM tbl_page WHERE page_slug = ? LIMIT 1");
+	$statement->execute(array($slug));
+} else {
+	$statement = $pdo->prepare("SELECT * FROM tbl_page WHERE page_slug = ? AND status = ? LIMIT 1");
+	$statement->execute(array($slug, 'Active'));
+}
 $row = $statement->fetch(PDO::FETCH_ASSOC);
 
 if (!$row)
 {
 	header('location: ' . BASE_URL);
 	exit;
+}
+
+if (($row['status'] ?? '') !== 'Active' && $is_admin_preview && function_exists('pronto_set_admin_preview_notice')) {
+	pronto_set_admin_preview_notice('Esta página está desativada para o público (Modo Preview do Administrador).');
 }
 
 $page_name    = $row['page_name'] ?? '';

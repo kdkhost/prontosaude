@@ -55,6 +55,44 @@ if (!function_exists('gerar_slug')) {
     }
 }
 
+if (!function_exists('pronto_is_admin_logged')) {
+    /**
+     * Indica se há um administrador autenticado na sessão PHP atual.
+     */
+    function pronto_is_admin_logged() {
+        return !empty($_SESSION['user']) && is_array($_SESSION['user']);
+    }
+}
+
+if (!function_exists('pronto_set_admin_preview_notice')) {
+    /**
+     * Registra o aviso de Modo Preview para exibição discreta ao administrador logado.
+     */
+    function pronto_set_admin_preview_notice($message) {
+        if (!empty($message)) {
+            $GLOBALS['ps_admin_preview_notice'] = (string)$message;
+        }
+    }
+}
+
+if (!function_exists('pronto_get_page_public_url')) {
+    /**
+     * Retorna a URL pública correta para um slug de tbl_page (página nativa do sistema ou customizada).
+     */
+    function pronto_get_page_public_url($slug) {
+        $clean = strtolower(trim(str_replace('.php', '', (string)$slug)));
+        $base = defined('BASE_URL') ? BASE_URL : '/';
+        $system_files = ['servicos', 'fidelidade', 'odontologia', 'news', 'trabalhe-conosco', 'convenio', 'privacidade', 'rsocial'];
+        if ($clean === 'doctor') {
+            return $base . 'page.php?slug=medicos';
+        }
+        if (in_array($clean, $system_files, true)) {
+            return $base . $clean . '.php';
+        }
+        return $base . 'page.php?slug=' . urlencode((string)$slug);
+    }
+}
+
 if (!function_exists('pronto_generate_slug')) {
     /**
      * Alias global compatível para geração de URL amigável (slug) em todo o sistema

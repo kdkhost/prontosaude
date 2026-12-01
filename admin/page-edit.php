@@ -160,7 +160,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['form1']) || $is_ajax
 					'banner'     => $final_banner,
 					'banner_url' => $banner_exists ? BASE_URL . 'assets/uploads/' . basename($final_banner) . '?v=' . time() : '',
 					'page_slug'  => $page_slug,
-					'view_url'   => BASE_URL . 'page.php?slug=' . urlencode($page_slug)
+					'view_url'   => function_exists('pronto_get_page_public_url') ? pronto_get_page_public_url($page_slug) : (BASE_URL . 'page.php?slug=' . urlencode($page_slug))
 				]);
 				exit;
 			}
@@ -203,7 +203,7 @@ $meta_title       = $current_page['meta_title'] ?? '';
 $meta_keyword     = $current_page['meta_keyword'] ?? '';
 $meta_description = $current_page['meta_description'] ?? '';
 
-$public_page_url = BASE_URL . 'page.php?slug=' . urlencode($page_slug);
+$public_page_url = function_exists('pronto_get_page_public_url') ? pronto_get_page_public_url($page_slug) : (BASE_URL . 'page.php?slug=' . urlencode($page_slug));
 ?>
 
 <!-- Cabeçalho da Página no Painel Admin -->
