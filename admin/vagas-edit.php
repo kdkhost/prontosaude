@@ -1,5 +1,6 @@
 <?php
 require_once('header.php');
+require_once(__DIR__ . '/inc/vagas_helper.php');
 
 $is_ajax = (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest')
            || (isset($_POST['action']) && $_POST['action'] === 'edit_vaga_ajax');
@@ -31,65 +32,15 @@ if (!$current_vaga) {
     exit;
 }
 
-// Sugestões de unidades cadastradas
-$unidades_sugestoes = [];
-try {
-    $stmt_deps = $pdo->query("SELECT dep_name FROM tbl_department ORDER BY dep_name ASC");
-    $unidades_sugestoes = $stmt_deps->fetchAll(PDO::FETCH_COLUMN);
-} catch (Exception $e) {}
-
-$limparCampoTexto = function ($raw) {
-    $spaced = str_ireplace(['<br>', '<br/>', '<br />', '</p>', '</li>', '</h1>', '</h2>', '</h3>', '</div>'], ' ', (string)($raw ?? ''));
-    $plain = trim(html_entity_decode(strip_tags($spaced), ENT_QUOTES, 'UTF-8'));
-    $plain = preg_replace('/\s+/u', ' ', $plain);
-    return ($plain === '0') ? '' : trim($plain);
-};
+$unidades_oficiais = pronto_vaga_unidades_oficiais($pdo);
+$cargas_padrao     = pronto_vaga_cargas_padrao();
 
 // Processamento de Atualização (AJAX ou POST tradicional)
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['form1']) || $is_ajax)) {
-    $titulo     = trim((string)($_POST['titulo'] ?? ''));
-    $local      = trim((string)($_POST['local'] ?? ''));
-    $carga      = trim((string)($_POST['carga'] ?? ''));
-    $horario    = trim((string)($_POST['horario'] ?? ''));
-    $salario    = trim((string)($_POST['salario'] ?? ''));
-    $beneficios = trim((string)($_POST['beneficios'] ?? ''));
-    $requisitos = trim((string)($_POST['requisitos'] ?? ''));
-    $detalhes   = trim((string)($_POST['detalhes'] ?? ''));
-    $status     = (isset($_POST['status']) && (int)$_POST['status'] === 1) ? 1 : 0;
-
-    $valid = 1;
-    $erros = [];
-
-    if ($titulo === '') {
-        $valid = 0;
-        $erros[] = 'Informe o cargo ou título da oportunidade de emprego.';
-    }
-    if ($local === '') {
-        $valid = 0;
-        $erros[] = 'Informe a unidade ou local de trabalho da vaga.';
-    }
-    if ($carga === '') {
-        $carga = 'A combinar';
-    }
-    if ($salario === '') {
-        $salario = 'A combinar';
-    }
-
-    $req_text = $limparCampoTexto($requisitos);
-    if ($req_text === '') {
-        $valid = 0;
-        $erros[] = 'Informe os requisitos e atribuições da vaga.';
-    }
-
-    $benef_text = $limparCampoTexto($beneficios);
-    if ($benef_text === '') {
-        $beneficios = '';
-    }
-
-    $det_text = $limparCampoTexto($detalhes);
-    if ($det_text === '') {
-        $detalhes = '';
-    }
+    $validacao = pronto_vaga_validar_campos($_POST, $pdo);
+    $valid     = $validacao['ok'] ? 1 : 0;
+    $erros     = $validacao['errors'];
+    $vdata     = $validacao['data'];
 
     $current_photo = basename((string)($current_vaga['foto'] ?? ''));
     $final_foto    = $current_photo;
@@ -148,29 +99,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['form1']) || $is_ajax
                 WHERE id = ?");
 
             $stmt_upd->execute([
-                $titulo,
-                $detalhes,
+                $vdata['titulo'],
+                $vdata['detalhes'],
                 $final_foto,
-                $requisitos,
-                $carga,
-                $local,
-                $beneficios,
-                $salario,
-                $horario,
-                $status,
+                $vdata['requisitos'],
+                $vdata['carga'],
+                $vdata['local'],
+                $vdata['beneficios'],
+                $vdata['salario'],
+                $vdata['horario'],
+                $vdata['status'],
                 $id
             ]);
 
-            $current_vaga['titulo']     = $titulo;
-            $current_vaga['detalhes']   = $detalhes;
+            $current_vaga['titulo']     = $vdata['titulo'];
+            $current_vaga['detalhes']   = $vdata['detalhes'];
             $current_vaga['foto']       = $final_foto;
-            $current_vaga['requisitos'] = $requisitos;
-            $current_vaga['carga']      = $carga;
-            $current_vaga['local']      = $local;
-            $current_vaga['beneficios'] = $beneficios;
-            $current_vaga['salario']    = $salario;
-            $current_vaga['horario']    = $horario;
-            $current_vaga['status']     = $status;
+            $current_vaga['requisitos'] = $vdata['requisitos'];
+            $current_vaga['carga']      = $vdata['carga'];
+            $current_vaga['local']      = $vdata['local'];
+            $current_vaga['beneficios'] = $vdata['beneficios'];
+            $current_vaga['salario']    = $vdata['salario'];
+            $current_vaga['horario']    = $vdata['horario'];
+            $current_vaga['status']     = $vdata['status'];
 
             $success_message = 'Vaga atualizada com sucesso!';
 
@@ -185,7 +136,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['form1']) || $is_ajax
                         ? BASE_URL . 'assets/uploads/' . rawurlencode($final_foto) . '?v=' . time()
                         : BASE_URL . 'assets/uploads/vagas/sem-foto.gif',
                     'foto_name' => $final_foto,
-                    'vaga_status' => $status
+                    'vaga_status' => $vdata['status']
                 ]);
                 exit;
             }
@@ -209,16 +160,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['form1']) || $is_ajax
     }
 }
 
-$titulo     = $limparCampoTexto($current_vaga['titulo'] ?? '');
-$local      = $limparCampoTexto($current_vaga['local'] ?? '');
-$carga      = $limparCampoTexto($current_vaga['carga'] ?? '');
-$horario    = $limparCampoTexto($current_vaga['horario'] ?? '');
-$salario    = $limparCampoTexto($current_vaga['salario'] ?? '');
+$titulo     = pronto_vaga_limpar_texto($current_vaga['titulo'] ?? '');
+$local      = pronto_vaga_limpar_texto($current_vaga['local'] ?? '');
+$carga      = pronto_vaga_limpar_texto($current_vaga['carga'] ?? '');
+$horario    = pronto_vaga_limpar_texto($current_vaga['horario'] ?? '');
+$salario    = pronto_vaga_limpar_texto($current_vaga['salario'] ?? '');
 $requisitos = (string)($current_vaga['requisitos'] ?? '');
 $beneficios = ((string)($current_vaga['beneficios'] ?? '') === '0') ? '' : (string)($current_vaga['beneficios'] ?? '');
 $detalhes   = (string)($current_vaga['detalhes'] ?? '');
 $status     = (int)($current_vaga['status'] ?? 0);
 $foto       = basename((string)($current_vaga['foto'] ?? ''));
+
+$local_em_lista = in_array($local, $unidades_oficiais, true);
+$carga_em_lista = in_array($carga, $cargas_padrao, true);
 
 $foto_path_rel = __DIR__ . '/../assets/uploads/' . $foto;
 $has_real_foto = ($foto !== '' && is_file($foto_path_rel));
@@ -309,46 +263,75 @@ if ($has_real_foto) {
                             <div class="row g-3">
                                 <div class="col-12">
                                     <label class="form-label fw-bold small">Cargo / Título da Vaga <span class="text-danger">*</span></label>
-                                    <input type="text" class="form-control form-control-lg" name="titulo" value="<?= htmlspecialchars($titulo, ENT_QUOTES, 'UTF-8'); ?>" placeholder="Ex.: Recepcionista Hospitalar" required>
+                                    <input type="text" class="form-control form-control-lg" name="titulo" maxlength="150" value="<?= htmlspecialchars($titulo, ENT_QUOTES, 'UTF-8'); ?>" placeholder="Ex.: Recepcionista Hospitalar" required>
+                                    <div class="form-text small">Informe exclusivamente o nome do cargo/função (máx. 150 caracteres).</div>
                                 </div>
 
                                 <div class="col-12 col-md-6">
                                     <label class="form-label fw-bold small">Local / Unidade de Trabalho <span class="text-danger">*</span></label>
-                                    <div class="input-group">
-                                        <span class="input-group-text bg-body-tertiary text-danger"><i class="bi bi-geo-alt-fill"></i></span>
-                                        <input type="text" class="form-control" name="local" id="vagaLocalInput" list="listaUnidadesVaga" value="<?= htmlspecialchars($local, ENT_QUOTES, 'UTF-8'); ?>" placeholder="Ex.: Pronto Saúde - Anil" required>
-                                    </div>
-                                    <datalist id="listaUnidadesVaga">
-                                        <option value="Pronto Saúde - Anil"></option>
-                                        <option value="Pronto Saúde - Matriz"></option>
-                                        <?php foreach ($unidades_sugestoes as $u): ?>
-                                            <option value="<?= htmlspecialchars($u, ENT_QUOTES, 'UTF-8'); ?>"></option>
+                                    <select name="local" id="vagaLocalSelect" class="form-select" required>
+                                        <option value="">Selecione a unidade...</option>
+                                        <?php foreach ($unidades_oficiais as $u): ?>
+                                            <option value="<?= htmlspecialchars($u, ENT_QUOTES, 'UTF-8'); ?>" <?= ($local === $u) ? 'selected' : ''; ?>>
+                                                <?= htmlspecialchars($u, ENT_QUOTES, 'UTF-8'); ?>
+                                            </option>
                                         <?php endforeach; ?>
-                                    </datalist>
+                                        <option value="__outro__" <?= ($local !== '' && !$local_em_lista) ? 'selected' : ''; ?>>Outro local específico...</option>
+                                    </select>
+                                    <input type="text" class="form-control mt-2 <?= ($local !== '' && !$local_em_lista) ? '' : 'd-none'; ?>"
+                                           name="local_custom" id="vagaLocalCustom" maxlength="90"
+                                           value="<?= ($local !== '' && !$local_em_lista) ? htmlspecialchars($local, ENT_QUOTES, 'UTF-8') : ''; ?>"
+                                           placeholder="Somente nome da unidade ou bairro (máx. 90 chars)">
+                                    <div class="form-text small">Exclusivo para a unidade/local (nunca inserir atribuições aqui).</div>
                                 </div>
 
                                 <div class="col-12 col-md-6">
                                     <label class="form-label fw-bold small">Salário / Remuneração</label>
                                     <div class="input-group">
                                         <span class="input-group-text bg-body-tertiary text-success"><i class="bi bi-cash-coin"></i></span>
-                                        <input type="text" class="form-control" name="salario" value="<?= htmlspecialchars($salario, ENT_QUOTES, 'UTF-8'); ?>" placeholder="Ex.: R$ 1.800,00 ou A combinar">
+                                        <input type="text" class="form-control" name="salario" id="vagaSalarioInput" maxlength="60" list="listaSalariosVaga" value="<?= htmlspecialchars($salario, ENT_QUOTES, 'UTF-8'); ?>" placeholder="Ex.: R$ 1.800,00 ou A Combinar">
                                     </div>
+                                    <datalist id="listaSalariosVaga">
+                                        <option value="A Combinar"></option>
+                                        <option value="Piso da Categoria"></option>
+                                        <option value="Salário Comercial"></option>
+                                        <option value="R$ 1.800,00"></option>
+                                        <option value="R$ 2.500,00"></option>
+                                    </datalist>
+                                    <div class="form-text small">Somente valor salarial ou &ldquo;A Combinar&rdquo; (máx. 60 caracteres).</div>
                                 </div>
 
                                 <div class="col-12 col-md-6">
                                     <label class="form-label fw-bold small">Carga Horária</label>
-                                    <div class="input-group">
-                                        <span class="input-group-text bg-body-tertiary text-primary"><i class="bi bi-clock-history"></i></span>
-                                        <input type="text" class="form-control" name="carga" value="<?= htmlspecialchars($carga, ENT_QUOTES, 'UTF-8'); ?>" placeholder="Ex.: 44h semanais ou Escala 12x36">
-                                    </div>
+                                    <select name="carga" id="vagaCargaSelect" class="form-select">
+                                        <?php foreach ($cargas_padrao as $c): ?>
+                                            <option value="<?= htmlspecialchars($c, ENT_QUOTES, 'UTF-8'); ?>" <?= ($carga === $c) ? 'selected' : ''; ?>>
+                                                <?= htmlspecialchars($c, ENT_QUOTES, 'UTF-8'); ?>
+                                            </option>
+                                        <?php endforeach; ?>
+                                        <option value="__outra__" <?= ($carga !== '' && !$carga_em_lista) ? 'selected' : ''; ?>>Outra carga horária...</option>
+                                    </select>
+                                    <input type="text" class="form-control mt-2 <?= ($carga !== '' && !$carga_em_lista) ? '' : 'd-none'; ?>"
+                                           name="carga_custom" id="vagaCargaCustom" maxlength="60"
+                                           value="<?= ($carga !== '' && !$carga_em_lista) ? htmlspecialchars($carga, ENT_QUOTES, 'UTF-8') : ''; ?>"
+                                           placeholder="Ex.: 24 horas semanais ou Escala 5x2">
+                                    <div class="form-text small">Exclusivo para jornada ou escala de trabalho.</div>
                                 </div>
 
                                 <div class="col-12 col-md-6">
                                     <label class="form-label fw-bold small">Horário de Trabalho</label>
                                     <div class="input-group">
                                         <span class="input-group-text bg-body-tertiary text-info"><i class="bi bi-calendar-week"></i></span>
-                                        <input type="text" class="form-control" name="horario" value="<?= htmlspecialchars($horario, ENT_QUOTES, 'UTF-8'); ?>" placeholder="Ex.: 08:00 às 17:00 (Seg a Sex)">
+                                        <input type="text" class="form-control" name="horario" id="vagaHorarioInput" maxlength="80" list="listaHorariosVaga" value="<?= htmlspecialchars($horario, ENT_QUOTES, 'UTF-8'); ?>" placeholder="Ex.: 08:00 às 17:00 (Seg a Sex)">
                                     </div>
+                                    <datalist id="listaHorariosVaga">
+                                        <option value="08:00 às 17:00 (Seg a Sex)"></option>
+                                        <option value="07:00 às 13:00 (Manhã)"></option>
+                                        <option value="13:00 às 19:00 (Tarde)"></option>
+                                        <option value="07:00 às 19:00 (Escala 12x36)"></option>
+                                        <option value="A combinar"></option>
+                                    </datalist>
+                                    <div class="form-text small">Exclusivo para turno ou faixa de horário (máx. 80 caracteres).</div>
                                 </div>
                             </div>
                         </div>
@@ -505,6 +488,26 @@ if ($has_real_foto) {
     window.__psVagasEditBound = true;
 
     document.addEventListener('change', function (e) {
+        if (e.target.id === 'vagaLocalSelect') {
+            const custom = document.getElementById('vagaLocalCustom');
+            if (custom) {
+                const isCustom = (e.target.value === '__outro__');
+                custom.classList.toggle('d-none', !isCustom);
+                if (isCustom) custom.focus();
+            }
+            return;
+        }
+
+        if (e.target.id === 'vagaCargaSelect') {
+            const custom = document.getElementById('vagaCargaCustom');
+            if (custom) {
+                const isCustom = (e.target.value === '__outra__');
+                custom.classList.toggle('d-none', !isCustom);
+                if (isCustom) custom.focus();
+            }
+            return;
+        }
+
         if (e.target.id === 'vagaStatusSwitch') {
             const hidden = document.getElementById('inputVagaStatusHidden');
             const label  = document.getElementById('vagaStatusLabel');

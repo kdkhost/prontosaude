@@ -1,5 +1,6 @@
 <?php
 require_once('header.php');
+require_once(__DIR__ . '/inc/vagas_helper.php');
 
 // 1. Estatísticas de Vagas para os Indicadores (KPIs do topo)
 $stmt_stats = $pdo->query("SELECT 
@@ -15,51 +16,18 @@ $total_ativas   = (int)($stats['total_ativas'] ?? 0);
 $total_inativas = (int)($stats['total_inativas'] ?? 0);
 $total_locais   = (int)($stats['total_locais'] ?? 0);
 
-// Carrega unidades cadastradas para sugestão
-$stmt_deps = $pdo->query("SELECT dep_name FROM tbl_department ORDER BY dep_name ASC");
-$unidades_sugestoes = $stmt_deps->fetchAll(PDO::FETCH_COLUMN);
+$unidades_oficiais = pronto_vaga_unidades_oficiais($pdo);
+$cargas_padrao     = pronto_vaga_cargas_padrao();
 
 // 2. Processamento do Envio (Suporta AJAX e POST tradicional)
 $is_ajax = (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest')
            || (isset($_POST['action']) && $_POST['action'] === 'add_vaga_ajax');
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['form1']) || $is_ajax)) {
-    $titulo      = trim($_POST['titulo'] ?? '');
-    $local       = trim($_POST['local'] ?? '');
-    $carga       = trim($_POST['carga'] ?? '');
-    $horario     = trim($_POST['horario'] ?? '');
-    $salario     = trim($_POST['salario'] ?? '');
-    $beneficios  = trim($_POST['beneficios'] ?? '');
-    $requisitos  = trim($_POST['requisitos'] ?? '');
-    $detalhes    = trim($_POST['detalhes'] ?? '');
-    $status      = isset($_POST['status']) && (int)$_POST['status'] === 1 ? 1 : 0;
-
-    $valid = 1;
-    $erros = [];
-
-    // Validação de Campos Obrigatórios
-    if (empty($titulo)) {
-        $valid = 0;
-        $erros[] = 'Informe o cargo ou título da oportunidade de emprego.';
-    }
-
-    if (empty($local)) {
-        $valid = 0;
-        $erros[] = 'Informe a unidade ou local de trabalho da vaga.';
-    }
-
-    if (empty($carga)) {
-        $carga = 'A consultar';
-    }
-
-    if (empty($salario)) {
-        $salario = 'A combinar';
-    }
-
-    if (empty($requisitos)) {
-        $valid = 0;
-        $erros[] = 'Informe os requisitos e qualificações necessárias para a vaga.';
-    }
+    $validacao = pronto_vaga_validar_campos($_POST, $pdo);
+    $valid     = $validacao['ok'] ? 1 : 0;
+    $erros     = $validacao['errors'];
+    $vdata     = $validacao['data'];
 
     // Processamento da Foto em Destaque
     $final_foto_name = '';
@@ -120,22 +88,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['form1']) || $is_ajax
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
 
         $stmt_ins->execute([
-            $titulo,
-            $detalhes,
+            $vdata['titulo'],
+            $vdata['detalhes'],
             $final_foto_name,
-            $requisitos,
-            $carga,
-            $local,
-            $beneficios,
-            $salario,
-            $horario,
-            $status
+            $vdata['requisitos'],
+            $vdata['carga'],
+            $vdata['local'],
+            $vdata['beneficios'],
+            $vdata['salario'],
+            $vdata['horario'],
+            $vdata['status']
         ]);
 
         $novo_id = $pdo->lastInsertId();
         $msg_sucesso = 'Oportunidade de emprego cadastrada com sucesso!';
 
         if ($is_ajax) {
+            while (ob_get_level() > 0) { ob_end_clean(); }
             header('Content-Type: application/json; charset=utf-8');
             echo json_encode([
                 'status'  => 'success',
@@ -146,11 +115,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['form1']) || $is_ajax
         }
 
         $_SESSION['sucesso'] = $msg_sucesso;
+        while (ob_get_level() > 0) { ob_end_clean(); }
         header('Location: trabalhe-conosco.php');
         exit;
     } else {
         $msg_erro = implode('<br>', $erros);
         if ($is_ajax) {
+            while (ob_get_level() > 0) { ob_end_clean(); }
             header('Content-Type: application/json; charset=utf-8');
             echo json_encode([
                 'status'  => 'error',
@@ -271,7 +242,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['form1']) || $is_ajax
         </div>
 
         <!-- Formulário de Criação -->
-        <form action="" method="post" enctype="multipart/form-data" id="formVagasAdd" novalidate>
+        <form action="" method="post" enctype="multipart/form-data" id="formVagasAdd" data-ajax="true" data-no-spa="true" class="no-spa" novalidate>
             <input type="hidden" name="form1" value="1">
 
             <div class="row g-4">
@@ -321,27 +292,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['form1']) || $is_ajax
                                     <label for="local" class="form-label fw-bold text-body">
                                         <i class="bi bi-geo-alt text-primary me-1"></i> Unidade / Local de Trabalho <span class="text-danger">*</span>
                                     </label>
-                                    <div class="input-group">
-                                        <span class="input-group-text bg-body-tertiary text-body-secondary border">
-                                            <i class="bi bi-hospital"></i>
-                                        </span>
-                                        <input type="text" 
-                                               class="form-control bg-body text-body border" 
-                                               id="local" 
-                                               name="local" 
-                                               required 
-                                               list="locaisSugeridos" 
-                                               placeholder="Ex: Pronto Saúde - Gardênia Azul">
-                                    </div>
-                                    <datalist id="locaisSugeridos">
-                                        <?php foreach ($unidades_sugestoes as $unidade): ?>
-                                            <option value="<?= htmlspecialchars($unidade, ENT_QUOTES, 'UTF-8'); ?>">
+                                    <select class="form-select bg-body text-body border" id="local" name="local" required>
+                                        <option value="">Selecione a unidade...</option>
+                                        <?php foreach ($unidades_oficiais as $unidade): ?>
+                                            <option value="<?= htmlspecialchars($unidade, ENT_QUOTES, 'UTF-8'); ?>"><?= htmlspecialchars($unidade, ENT_QUOTES, 'UTF-8'); ?></option>
                                         <?php endforeach; ?>
-                                        <option value="Pronto Saúde - Gardênia Azul">
-                                        <option value="Pronto Saúde - Anil">
-                                        <option value="Pronto Atendimento Central">
-                                    </datalist>
-                                    <div class="form-text text-body-secondary small">Unidade ou filial onde o profissional atuará</div>
+                                        <option value="__outro__">Outro local específico...</option>
+                                    </select>
+                                    <input type="text" class="form-control bg-body text-body border mt-2 d-none" id="local_custom" name="local_custom" maxlength="90" placeholder="Somente o nome da unidade ou bairro (máx. 90 chars)">
+                                    <div class="form-text text-body-secondary small">Exclusivo para a unidade/local (sem descrições ou requisitos)</div>
                                 </div>
 
                                 <!-- Carga Horária -->
@@ -349,18 +308,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['form1']) || $is_ajax
                                     <label for="carga" class="form-label fw-bold text-body">
                                         <i class="bi bi-clock-history text-primary me-1"></i> Carga Horária <span class="text-danger">*</span>
                                     </label>
-                                    <div class="input-group">
-                                        <span class="input-group-text bg-body-tertiary text-body-secondary border">
-                                            <i class="bi bi-clock"></i>
-                                        </span>
-                                        <input type="text" 
-                                               class="form-control bg-body text-body border" 
-                                               id="carga" 
-                                               name="carga" 
-                                               required 
-                                               placeholder="Ex: 44 horas semanais, 180 horas / mês, Escala 12x36...">
-                                    </div>
-                                    <div class="form-text text-body-secondary small">Jornada mensal ou escala de trabalho</div>
+                                    <select class="form-select bg-body text-body border" id="carga" name="carga" required>
+                                        <?php foreach ($cargas_padrao as $c): ?>
+                                            <option value="<?= htmlspecialchars($c, ENT_QUOTES, 'UTF-8'); ?>"><?= htmlspecialchars($c, ENT_QUOTES, 'UTF-8'); ?></option>
+                                        <?php endforeach; ?>
+                                        <option value="__outra__">Outra carga horária...</option>
+                                    </select>
+                                    <input type="text" class="form-control bg-body text-body border mt-2 d-none" id="carga_custom" name="carga_custom" maxlength="60" placeholder="Ex: 24 horas semanais, Escala 5x2...">
+                                    <div class="form-text text-body-secondary small">Exclusivo para jornada ou escala de trabalho</div>
                                 </div>
                             </div>
 
@@ -379,10 +334,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['form1']) || $is_ajax
                                                class="form-control bg-body text-body border" 
                                                id="salario" 
                                                name="salario" 
+                                               maxlength="60"
+                                               list="salariosSugeridos"
                                                required 
-                                               placeholder="Ex: R$ 2.200,00, Piso da Categoria, A Combinar...">
+                                               placeholder="Ex: R$ 2.200,00 ou A Combinar">
                                     </div>
-                                    <div class="form-text text-body-secondary small">Valor mensal ou faixa salarial</div>
+                                    <datalist id="salariosSugeridos">
+                                        <option value="A Combinar">
+                                        <option value="Piso da Categoria">
+                                        <option value="Salário Comercial">
+                                    </datalist>
+                                    <div class="form-text text-body-secondary small">Somente valor ou faixa salarial (máx. 60 caracteres)</div>
                                 </div>
 
                                 <!-- Horário / Turno -->
@@ -398,9 +360,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['form1']) || $is_ajax
                                                class="form-control bg-body text-body border" 
                                                id="horario" 
                                                name="horario" 
-                                               placeholder="Ex: 08:00 às 17:00 (Segunda a Sexta), Plantão Diurno...">
+                                               maxlength="80"
+                                               list="horariosSugeridos"
+                                               placeholder="Ex: 08:00 às 17:00 (Segunda a Sexta)">
                                     </div>
-                                    <div class="form-text text-body-secondary small">Escala diária ou turnos de atendimento</div>
+                                    <datalist id="horariosSugeridos">
+                                        <option value="08:00 às 17:00 (Seg a Sex)">
+                                        <option value="07:00 às 13:00 (Manhã)">
+                                        <option value="13:00 às 19:00 (Tarde)">
+                                        <option value="07:00 às 19:00 (Escala 12x36)">
+                                    </datalist>
+                                    <div class="form-text text-body-secondary small">Exclusivo para horário ou turno de atendimento</div>
                                 </div>
                             </div>
 
@@ -593,7 +563,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['form1']) || $is_ajax
 <!-- Scripts JavaScript Integrados                           -->
 <!-- ======================================================= -->
 <script>
-document.addEventListener('DOMContentLoaded', function () {
+(function () {
+    const selLocal = document.getElementById('local');
+    const customLocal = document.getElementById('local_custom');
+    if (selLocal && customLocal) {
+        selLocal.addEventListener('change', function () {
+            const on = (this.value === '__outro__');
+            customLocal.classList.toggle('d-none', !on);
+            if (on) customLocal.focus();
+        });
+    }
+    const selCarga = document.getElementById('carga');
+    const customCarga = document.getElementById('carga_custom');
+    if (selCarga && customCarga) {
+        selCarga.addEventListener('change', function () {
+            const on = (this.value === '__outra__');
+            customCarga.classList.toggle('d-none', !on);
+            if (on) customCarga.focus();
+        });
+    }
+
     // 1. Contador de Caracteres do Título da Vaga
     const inputTitulo   = document.getElementById('titulo');
     const counterTitulo = document.getElementById('charCounterTitle');
@@ -677,7 +666,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
             // Validações básicas no frontend
             const tituloVal = (inputTitulo ? inputTitulo.value.trim() : '');
-            const localVal  = document.getElementById('local').value.trim();
+            const localSel  = document.getElementById('local').value.trim();
+            const localVal  = (localSel === '__outro__') ? document.getElementById('local_custom').value.trim() : localSel;
             const reqVal    = document.getElementById('requisitos').value.trim();
 
             if (!tituloVal) {
@@ -788,7 +778,7 @@ document.addEventListener('DOMContentLoaded', function () {
             });
         });
     }
-});
+})();
 </script>
 
 <?php require_once('footer.php'); ?>
