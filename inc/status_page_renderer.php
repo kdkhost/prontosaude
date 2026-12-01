@@ -26,7 +26,7 @@ if (!function_exists('pronto_render_status_page')) {
 
         if ($pdo instanceof PDO) {
             try {
-                $stmt = $pdo->prepare("SELECT empresa, logo, logo_dark, favicon, contact_phone, contact_email FROM tbl_settings WHERE id = 1 LIMIT 1");
+                $stmt = $pdo->prepare("SELECT * FROM tbl_settings WHERE id = 1 LIMIT 1");
                 $stmt->execute();
                 $row = $stmt->fetch(PDO::FETCH_ASSOC) ?: [];
                 $empresa   = trim((string)($row['empresa'] ?? '')) ?: $empresa;
@@ -38,14 +38,17 @@ if (!function_exists('pronto_render_status_page')) {
             } catch (Throwable $e) {}
         }
 
-        if ($logo_dark === '' && file_exists(__DIR__ . '/../assets/uploads/logo-dark.png')) {
+        $uploadsDir = __DIR__ . '/../assets/uploads/';
+        if ($logo === '' && file_exists($uploadsDir . 'logo.png')) {
+            $logo = 'logo.png';
+        }
+        if ($logo_dark === '' && file_exists($uploadsDir . 'logo-dark.png')) {
             $logo_dark = 'logo-dark.png';
         }
-
-        $baseUrl       = defined('BASE_URL') ? BASE_URL : '/';
-        $uploadsDir    = __DIR__ . '/../assets/uploads/';
         $hasLogo       = ($logo !== '' && file_exists($uploadsDir . $logo));
         $hasLogoDark   = ($logo_dark !== '' && file_exists($uploadsDir . $logo_dark));
+        $bothLogos     = ($hasLogo && $hasLogoDark);
+        $baseUrl       = defined('BASE_URL') ? BASE_URL : '/';
         $phoneDigits   = preg_replace('/\D/', '', $telefone) ?: '21981325441';
         $waNumber      = (strpos($phoneDigits, '55') === 0) ? $phoneDigits : ('55' . $phoneDigits);
         $currentYear   = date('Y');
@@ -260,13 +263,13 @@ if (!function_exists('pronto_render_status_page')) {
 <body>
 	<header class="ps-st-topbar">
 		<a href="<?= htmlspecialchars($baseUrl); ?>" class="ps-st-brand" aria-label="<?= htmlspecialchars($empresa); ?>">
-			<?php if ($hasLogoDark || $hasLogo): ?>
-				<?php if ($hasLogoDark): ?>
-					<img src="<?= htmlspecialchars($baseUrl); ?>assets/uploads/<?= htmlspecialchars($logo_dark); ?>" alt="<?= htmlspecialchars($empresa); ?>" class="ps-st-logo-light">
-				<?php endif; ?>
-				<?php if ($hasLogo): ?>
-					<img src="<?= htmlspecialchars($baseUrl); ?>assets/uploads/<?= htmlspecialchars($logo); ?>" alt="<?= htmlspecialchars($empresa); ?>" class="ps-st-logo-dark">
-				<?php endif; ?>
+			<?php if ($bothLogos): ?>
+				<img src="<?= htmlspecialchars($baseUrl); ?>assets/uploads/<?= htmlspecialchars($logo_dark); ?>" alt="<?= htmlspecialchars($empresa); ?>" class="ps-st-logo-light">
+				<img src="<?= htmlspecialchars($baseUrl); ?>assets/uploads/<?= htmlspecialchars($logo); ?>" alt="<?= htmlspecialchars($empresa); ?>" class="ps-st-logo-dark">
+			<?php elseif ($hasLogoDark): ?>
+				<img src="<?= htmlspecialchars($baseUrl); ?>assets/uploads/<?= htmlspecialchars($logo_dark); ?>" alt="<?= htmlspecialchars($empresa); ?>">
+			<?php elseif ($hasLogo): ?>
+				<img src="<?= htmlspecialchars($baseUrl); ?>assets/uploads/<?= htmlspecialchars($logo); ?>" alt="<?= htmlspecialchars($empresa); ?>">
 			<?php else: ?>
 				<span style="font-weight:700;font-size:1.1rem;color:var(--ps-st-title);"><i class="bi bi-hospital"></i> <?= htmlspecialchars($empresa); ?></span>
 			<?php endif; ?>
