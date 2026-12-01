@@ -82,7 +82,7 @@
   // ========================================================
 
   function attachMask(input, maskFn) {
-    if (input.dataset.psMaskBound === 'true') return;
+    if (!input || input.dataset.noMask === 'true' || input.classList.contains('no-mask') || input.dataset.psMaskBound === 'true') return;
     input.dataset.psMaskBound = 'true';
 
     // Aplica valor inicial formatado se houver
@@ -131,11 +131,11 @@
     dateInputs.forEach(input => attachMask(input, maskDate));
 
     // G. Hora
-    const timeInputs = container.querySelectorAll('input.mask-time, input.mask-hora, input[name*="oh_time"], input[name*="hora"]:not([type="time"])');
+    const timeInputs = container.querySelectorAll('input.mask-time, input.mask-hora, input[name*="oh_time"], input[name*="hora"]:not([type="time"]):not([name="horario"]):not(.no-mask):not([data-no-mask="true"])');
     timeInputs.forEach(input => attachMask(input, maskTime));
 
     // H. Moeda / Dinheiro
-    const moneyInputs = container.querySelectorAll('input.mask-money, input.mask-moeda, input[name*="preco"], input[name*="valor"], input[name*="salario"], input[name*="pricing_plan_price"]');
+    const moneyInputs = container.querySelectorAll('input.mask-money, input.mask-moeda, input[name*="preco"]:not(.no-mask):not([data-no-mask="true"]), input[name*="valor"]:not(.no-mask):not([data-no-mask="true"]), input[name*="salario"]:not(.no-mask):not([data-no-mask="true"]), input[name*="pricing_plan_price"]:not(.no-mask):not([data-no-mask="true"])');
     moneyInputs.forEach(input => attachMask(input, maskMoney));
 
     // I. Inicializa escuta de busca automática ViaCEP

@@ -173,6 +173,8 @@ $foto       = basename((string)($current_vaga['foto'] ?? ''));
 
 $local_em_lista = in_array($local, $unidades_oficiais, true);
 $carga_em_lista = in_array($carga, $cargas_padrao, true);
+$sal_sem_zero   = trim((string)preg_replace('/^(r\$\s*)?0+([,.]0+)?$/i', '', $salario));
+$salario_is_combinar = ($salario === '' || $sal_sem_zero === '' || stripos($salario, 'combinar') !== false);
 
 $foto_path_rel = __DIR__ . '/../assets/uploads/' . $foto;
 $has_real_foto = ($foto !== '' && is_file($foto_path_rel));
@@ -286,10 +288,16 @@ if ($has_real_foto) {
                                 </div>
 
                                 <div class="col-12 col-md-6">
-                                    <label class="form-label fw-bold small">Salário / Remuneração</label>
+                                    <div class="d-flex align-items-center justify-content-between mb-1">
+                                        <label class="form-label fw-bold small mb-0">Salário / Remuneração</label>
+                                        <div class="form-check form-switch mb-0">
+                                            <input class="form-check-input" type="checkbox" role="switch" id="vagaSalarioCombinarSwitch" name="salario_a_combinar" value="1" <?= $salario_is_combinar ? 'checked' : ''; ?>>
+                                            <label class="form-check-label small fw-semibold text-success" for="vagaSalarioCombinarSwitch">A Combinar</label>
+                                        </div>
+                                    </div>
                                     <div class="input-group">
                                         <span class="input-group-text bg-body-tertiary text-success"><i class="bi bi-cash-coin"></i></span>
-                                        <input type="text" class="form-control" name="salario" id="vagaSalarioInput" maxlength="60" list="listaSalariosVaga" value="<?= htmlspecialchars($salario, ENT_QUOTES, 'UTF-8'); ?>" placeholder="Ex.: R$ 1.800,00 ou A Combinar">
+                                        <input type="text" class="form-control no-mask" data-no-mask="true" name="salario" id="vagaSalarioInput" maxlength="60" list="listaSalariosVaga" value="<?= $salario_is_combinar ? 'A Combinar' : htmlspecialchars($salario, ENT_QUOTES, 'UTF-8'); ?>" <?= $salario_is_combinar ? 'readonly' : ''; ?> placeholder="Ex.: R$ 1.800,00 ou deixe vazio para A Combinar">
                                     </div>
                                     <datalist id="listaSalariosVaga">
                                         <option value="A Combinar"></option>
@@ -298,7 +306,7 @@ if ($has_real_foto) {
                                         <option value="R$ 1.800,00"></option>
                                         <option value="R$ 2.500,00"></option>
                                     </datalist>
-                                    <div class="form-text small">Somente valor salarial ou &ldquo;A Combinar&rdquo; (máx. 60 caracteres).</div>
+                                    <div class="form-text small">Deixe vazio ou ative &ldquo;A Combinar&rdquo; para não exibir valor fixo.</div>
                                 </div>
 
                                 <div class="col-12 col-md-6">
@@ -322,7 +330,7 @@ if ($has_real_foto) {
                                     <label class="form-label fw-bold small">Horário de Trabalho</label>
                                     <div class="input-group">
                                         <span class="input-group-text bg-body-tertiary text-info"><i class="bi bi-calendar-week"></i></span>
-                                        <input type="text" class="form-control" name="horario" id="vagaHorarioInput" maxlength="80" list="listaHorariosVaga" value="<?= htmlspecialchars($horario, ENT_QUOTES, 'UTF-8'); ?>" placeholder="Ex.: 08:00 às 17:00 (Seg a Sex)">
+                                        <input type="text" class="form-control no-mask" data-no-mask="true" name="horario" id="vagaHorarioInput" maxlength="80" list="listaHorariosVaga" value="<?= htmlspecialchars($horario, ENT_QUOTES, 'UTF-8'); ?>" placeholder="Ex.: 08:00 às 17:00 (Seg a Sex)">
                                     </div>
                                     <datalist id="listaHorariosVaga">
                                         <option value="08:00 às 17:00 (Seg a Sex)"></option>
@@ -504,6 +512,23 @@ if ($has_real_foto) {
                 const isCustom = (e.target.value === '__outra__');
                 custom.classList.toggle('d-none', !isCustom);
                 if (isCustom) custom.focus();
+            }
+            return;
+        }
+
+        if (e.target.id === 'vagaSalarioCombinarSwitch') {
+            const salInput = document.getElementById('vagaSalarioInput');
+            if (salInput) {
+                if (e.target.checked) {
+                    salInput.dataset.prevVal = salInput.value;
+                    salInput.value = 'A Combinar';
+                    salInput.readOnly = true;
+                } else {
+                    salInput.readOnly = false;
+                    const prev = salInput.dataset.prevVal || '';
+                    salInput.value = (prev && prev.toLowerCase() !== 'a combinar' && prev !== 'R$ 0,00') ? prev : '';
+                    salInput.focus();
+                }
             }
             return;
         }

@@ -323,28 +323,34 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['form1']) || $is_ajax
                             <div class="row g-3 mb-4">
                                 <!-- Remuneração / Salário -->
                                 <div class="col-12 col-md-6">
-                                    <label for="salario" class="form-label fw-bold text-body">
-                                        <i class="bi bi-cash-stack text-success me-1"></i> Remuneração / Salário <span class="text-danger">*</span>
-                                    </label>
+                                    <div class="d-flex align-items-center justify-content-between mb-1">
+                                        <label for="salario" class="form-label fw-bold text-body mb-0">
+                                            <i class="bi bi-cash-stack text-success me-1"></i> Remuneração / Salário
+                                        </label>
+                                        <div class="form-check form-switch mb-0">
+                                            <input class="form-check-input" type="checkbox" role="switch" id="addSalarioCombinarSwitch" name="salario_a_combinar" value="1">
+                                            <label class="form-check-label small fw-semibold text-success" for="addSalarioCombinarSwitch">A Combinar</label>
+                                        </div>
+                                    </div>
                                     <div class="input-group">
                                         <span class="input-group-text bg-body-tertiary text-body-secondary border">
                                             <i class="bi bi-currency-dollar"></i>
                                         </span>
                                         <input type="text" 
-                                               class="form-control bg-body text-body border" 
+                                               class="form-control no-mask bg-body text-body border" 
+                                               data-no-mask="true"
                                                id="salario" 
                                                name="salario" 
                                                maxlength="60"
                                                list="salariosSugeridos"
-                                               required 
-                                               placeholder="Ex: R$ 2.200,00 ou A Combinar">
+                                               placeholder="Ex: R$ 2.200,00 ou deixe vazio para A Combinar">
                                     </div>
                                     <datalist id="salariosSugeridos">
                                         <option value="A Combinar">
                                         <option value="Piso da Categoria">
                                         <option value="Salário Comercial">
                                     </datalist>
-                                    <div class="form-text text-body-secondary small">Somente valor ou faixa salarial (máx. 60 caracteres)</div>
+                                    <div class="form-text text-body-secondary small">Deixe vazio ou marque &ldquo;A Combinar&rdquo; para não exibir valor</div>
                                 </div>
 
                                 <!-- Horário / Turno -->
@@ -357,7 +363,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['form1']) || $is_ajax
                                             <i class="bi bi-calendar-range"></i>
                                         </span>
                                         <input type="text" 
-                                               class="form-control bg-body text-body border" 
+                                               class="form-control no-mask bg-body text-body border" 
+                                               data-no-mask="true"
                                                id="horario" 
                                                name="horario" 
                                                maxlength="80"
@@ -580,6 +587,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['form1']) || $is_ajax
             const on = (this.value === '__outra__');
             customCarga.classList.toggle('d-none', !on);
             if (on) customCarga.focus();
+        });
+    }
+    const swSalAdd = document.getElementById('addSalarioCombinarSwitch');
+    const inpSalAdd = document.getElementById('salario');
+    if (swSalAdd && inpSalAdd) {
+        swSalAdd.addEventListener('change', function () {
+            if (this.checked) {
+                inpSalAdd.dataset.prevVal = inpSalAdd.value;
+                inpSalAdd.value = 'A Combinar';
+                inpSalAdd.readOnly = true;
+            } else {
+                inpSalAdd.readOnly = false;
+                const prev = inpSalAdd.dataset.prevVal || '';
+                inpSalAdd.value = (prev && prev.toLowerCase() !== 'a combinar' && prev !== 'R$ 0,00') ? prev : '';
+                inpSalAdd.focus();
+            }
         });
     }
 

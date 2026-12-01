@@ -125,8 +125,11 @@ if (!function_exists('pronto_vaga_validar_campos')) {
             $erros[] = 'O campo Horário de Trabalho deve conter apenas horários ou turno (máximo 80 caracteres).';
         }
 
-        // 5. Salário / Remuneração (exclusivo para valor/faixa salarial)
-        if ($salario === '') {
+        // 5. Salário / Remuneração (exclusivo para valor/faixa salarial; vazio ou zero vira A Combinar)
+        $sal_sem_zero = trim((string)preg_replace('/^(r\$\s*)?0+([,.]0+)?$/i', '', $salario));
+        if (isset($post['salario_a_combinar']) && (string)$post['salario_a_combinar'] === '1') {
+            $salario = 'A Combinar';
+        } elseif ($salario === '' || $sal_sem_zero === '') {
             $salario = 'A Combinar';
         } elseif ($raw_salario !== strip_tags($raw_salario) || mb_strlen($salario, 'UTF-8') > 60) {
             $erros[] = 'O campo Salário é exclusivo para o valor ou faixa salarial (ex.: R$ 1.800,00 ou A Combinar).';
