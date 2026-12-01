@@ -88,7 +88,8 @@ foreach ($vagas as $v) {
 }
 
 $limparTextoVaga = function ($raw) {
-    $plain = trim(html_entity_decode(strip_tags((string)($raw ?? '')), ENT_QUOTES, 'UTF-8'));
+    $spaced = str_ireplace(['<br>', '<br/>', '<br />', '</p>', '</li>', '</h1>', '</h2>', '</h3>', '</div>'], ' ', (string)($raw ?? ''));
+    $plain = trim(html_entity_decode(strip_tags($spaced), ENT_QUOTES, 'UTF-8'));
     $plain = preg_replace('/\s+/u', ' ', $plain);
     return ($plain === '0') ? '' : trim($plain);
 };
