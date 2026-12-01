@@ -40,11 +40,12 @@ if (!function_exists('pronto_is_adv_visible')) {
     }
 }
 
-if (!function_exists('pronto_render_ad_inner')) {
-    /**
-     * Monta o conteúdo clicável/imagem interno de um único banner sem o container externo.
-     */
-    function pronto_render_ad_inner(array $ad, array $options = [], bool $eager = false) {
+if (!function_exists('pronto_render_ad_banner')) {
+    function pronto_render_ad_banner($ad, $options = []) {
+        if (!pronto_is_adv_visible($ad)) {
+            return '';
+        }
+
         $photo = trim((string)$ad['adv_photo']);
         $filePath = __DIR__ . '/../assets/uploads/' . $photo;
         $ver = @filemtime($filePath) ?: time();
@@ -57,31 +58,11 @@ if (!function_exists('pronto_render_ad_inner')) {
 
         $resolvedUrl = pronto_resolve_adv_url($ad['adv_url'] ?? '');
         $isExternal = ($resolvedUrl !== '' && preg_match('/^https?:\/\//i', $resolvedUrl) && strpos($resolvedUrl, BASE_URL) !== 0);
-        $loadingAttr = $eager ? 'eager' : 'lazy';
-
-        $imgTag = '<img src="' . htmlspecialchars($imgSrc, ENT_QUOTES, 'UTF-8') . '" alt="' . htmlspecialchars($alt, ENT_QUOTES, 'UTF-8') . '" class="ps-ad-banner-img img-fluid" loading="' . $loadingAttr . '" decoding="async">';
-
-        if ($resolvedUrl !== '') {
-            return '<a href="' . htmlspecialchars($resolvedUrl, ENT_QUOTES, 'UTF-8') . '" class="ps-ad-banner-link"'
-                . ($isExternal ? ' target="_blank" rel="noopener noreferrer"' : '')
-                . ' aria-label="' . htmlspecialchars($alt, ENT_QUOTES, 'UTF-8') . '">'
-                . $imgTag
-                . '</a>';
-        }
-
-        return '<div class="ps-ad-banner-link">' . $imgTag . '</div>';
-    }
-}
-
-if (!function_exists('pronto_render_ad_banner')) {
-    function pronto_render_ad_banner($ad, $options = []) {
-        if (!pronto_is_adv_visible($ad)) {
-            return '';
-        }
-
-        $maxWidth  = $options['max_width'] ?? '100%';
+        $maxWidth = $options['max_width'] ?? '100%';
         $wrapClass = $options['wrap_class'] ?? 'ps-ad-banner-box';
         $badgeText = $options['badge'] ?? 'Publicidade';
+
+        $imgTag = '<img src="' . htmlspecialchars($imgSrc, ENT_QUOTES, 'UTF-8') . '" alt="' . htmlspecialchars($alt, ENT_QUOTES, 'UTF-8') . '" class="ps-ad-banner-img img-fluid" loading="lazy" decoding="async">';
 
         ob_start();
         ?>
@@ -89,7 +70,18 @@ if (!function_exists('pronto_render_ad_banner')) {
             <?php if ($badgeText !== ''): ?>
                 <span class="ps-ad-badge"><i class="fas fa-bullhorn me-1"></i><?= htmlspecialchars($badgeText, ENT_QUOTES, 'UTF-8'); ?></span>
             <?php endif; ?>
-            <?= pronto_render_ad_inner($ad, $options, false); ?>
+            <?php if ($resolvedUrl !== ''): ?>
+                <a href="<?= htmlspecialchars($resolvedUrl, ENT_QUOTES, 'UTF-8'); ?>"
+                   class="ps-ad-banner-link"
+                   <?= $isExternal ? 'target="_blank" rel="noopener noreferrer"' : ''; ?>
+                   aria-label="<?= htmlspecialchars($alt, ENT_QUOTES, 'UTF-8'); ?>">
+                    <?= $imgTag; ?>
+                </a>
+            <?php else: ?>
+                <div class="ps-ad-banner-link">
+                    <?= $imgTag; ?>
+                </div>
+            <?php endif; ?>
         </div>
         <?php
         return trim(ob_get_clean());
@@ -98,8 +90,8 @@ if (!function_exists('pronto_render_ad_banner')) {
 
 if (!function_exists('pronto_render_ad_rotator')) {
     /**
-     * Renderiza uma coleção de banners em UM único local/espaço com ordem aleatória
-     * e alternância automática suave entre os anúncios ativos.
+     * Seleciona e renderiza UM banner aleatório entre os anúncios ativos a cada carregamento
+     * da página, sem exibir indicadores (dots) nem empilhar múltiplos banners no mesmo local.
      */
     function pronto_render_ad_rotator(array $ads, array $options = []) {
         $visible = array_values(array_filter($ads, 'pronto_is_adv_visible'));
@@ -111,117 +103,26 @@ if (!function_exists('pronto_render_ad_rotator')) {
             return pronto_render_ad_banner($visible[0], $options);
         }
 
-        // Sorteia a ordem a cada requisição para exposição aleatória justa
-        shuffle($visible);
+        $slotKey = 'ps_last_adv_' . md5(($options['slot'] ?? '') . '|' . ($options['default_alt'] ?? '') . '|' . ($options['max_width'] ?? '100%'));
+        $pool = $visible;
 
-        $maxWidth  = $options['max_width'] ?? '100%';
-        $wrapClass = ($options['wrap_class'] ?? 'ps-ad-banner-box') . ' ps-ad-rotator';
-        $badgeText = $options['badge'] ?? 'Publicidade';
-        $interval  = (int)($options['interval'] ?? 4500);
-        if ($interval < 2000) {
-            $interval = 4500;
+        if (session_status() === PHP_SESSION_ACTIVE && isset($_SESSION[$slotKey])) {
+            $lastId = (int)$_SESSION[$slotKey];
+            $filtered = array_values(array_filter($visible, function ($row) use ($lastId) {
+                return (int)($row['adv_id'] ?? 0) !== $lastId;
+            }));
+            if (!empty($filtered)) {
+                $pool = $filtered;
+            }
         }
 
-        static $scriptEmitted = false;
+        $chosen = $pool[array_rand($pool)];
 
-        ob_start();
-        ?>
-        <div class="<?= htmlspecialchars($wrapClass, ENT_QUOTES, 'UTF-8'); ?>"
-             style="max-width: <?= htmlspecialchars($maxWidth, ENT_QUOTES, 'UTF-8'); ?>;"
-             data-interval="<?= $interval; ?>">
-            <?php if ($badgeText !== ''): ?>
-                <span class="ps-ad-badge"><i class="fas fa-bullhorn me-1"></i><?= htmlspecialchars($badgeText, ENT_QUOTES, 'UTF-8'); ?></span>
-            <?php endif; ?>
-            <div class="ps-ad-rotator-track">
-                <?php foreach ($visible as $idx => $ad): ?>
-                    <div class="ps-ad-rotator-slide <?= $idx === 0 ? 'is-active' : ''; ?>"
-                         aria-hidden="<?= $idx === 0 ? 'false' : 'true'; ?>">
-                        <?= pronto_render_ad_inner($ad, $options, true); ?>
-                    </div>
-                <?php endforeach; ?>
-            </div>
-            <div class="ps-ad-dots" role="tablist" aria-label="Alternar banners publicitários">
-                <?php foreach ($visible as $idx => $ad): ?>
-                    <button type="button"
-                            class="ps-ad-dot <?= $idx === 0 ? 'is-active' : ''; ?>"
-                            data-slide-idx="<?= $idx; ?>"
-                            aria-label="Exibir banner <?= $idx + 1; ?>"></button>
-                <?php endforeach; ?>
-            </div>
-        </div>
-        <?php
-        if (!$scriptEmitted) {
-            $scriptEmitted = true;
-            ?>
-            <script>
-            (function () {
-                if (window.__psAdRotatorBound) return;
-                window.__psAdRotatorBound = true;
-
-                function startRotators() {
-                    document.querySelectorAll('.ps-ad-rotator').forEach(function (box) {
-                        if (box.dataset.rotatorInit === '1') return;
-                        box.dataset.rotatorInit = '1';
-
-                        var slides = box.querySelectorAll('.ps-ad-rotator-slide');
-                        var dots   = box.querySelectorAll('.ps-ad-dot');
-                        if (slides.length < 2) return;
-
-                        var current  = 0;
-                        var delay    = parseInt(box.getAttribute('data-interval') || '4500', 10);
-                        var timer    = null;
-                        var paused   = false;
-
-                        function showSlide(nextIdx) {
-                            slides[current].classList.remove('is-active');
-                            slides[current].setAttribute('aria-hidden', 'true');
-                            if (dots[current]) dots[current].classList.remove('is-active');
-
-                            current = (nextIdx + slides.length) % slides.length;
-
-                            slides[current].classList.add('is-active');
-                            slides[current].setAttribute('aria-hidden', 'false');
-                            if (dots[current]) dots[current].classList.add('is-active');
-                        }
-
-                        function schedule() {
-                            if (timer) clearInterval(timer);
-                            timer = setInterval(function () {
-                                if (!paused && !document.hidden) {
-                                    showSlide(current + 1);
-                                }
-                            }, delay);
-                        }
-
-                        dots.forEach(function (btn) {
-                            btn.addEventListener('click', function (ev) {
-                                ev.preventDefault();
-                                ev.stopPropagation();
-                                var idx = parseInt(btn.getAttribute('data-slide-idx') || '0', 10);
-                                showSlide(idx);
-                                schedule();
-                            });
-                        });
-
-                        box.addEventListener('mouseenter', function () { paused = true; });
-                        box.addEventListener('mouseleave', function () { paused = false; });
-                        box.addEventListener('focusin', function () { paused = true; });
-                        box.addEventListener('focusout', function () { paused = false; });
-
-                        schedule();
-                    });
-                }
-
-                if (document.readyState === 'loading') {
-                    document.addEventListener('DOMContentLoaded', startRotators);
-                } else {
-                    startRotators();
-                }
-            })();
-            </script>
-            <?php
+        if (session_status() === PHP_SESSION_ACTIVE && isset($chosen['adv_id'])) {
+            $_SESSION[$slotKey] = (int)$chosen['adv_id'];
         }
-        return trim(ob_get_clean());
+
+        return pronto_render_ad_banner($chosen, $options);
     }
 }
 

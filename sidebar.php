@@ -10,9 +10,9 @@ $sidebar_ads_bottom = pronto_get_sidebar_ads($pdo, 'Sidebar Bottom');
     <!-- Banners Publicitários: Sidebar Top (rotação aleatória no mesmo slot) -->
     <div class="ps-sidebar-card ps-sidebar-ad-card">
         <?= pronto_render_ad_rotator($sidebar_ads_top, [
+            'slot' => 'sidebar_top',
             'badge' => 'Publicidade',
-            'default_alt' => 'Campanha Pronto Saúde',
-            'interval' => 4800
+            'default_alt' => 'Campanha Pronto Saúde'
         ]); ?>
     </div>
     <?php endif; ?>
@@ -140,9 +140,9 @@ $sidebar_ads_bottom = pronto_get_sidebar_ads($pdo, 'Sidebar Bottom');
     <!-- Banners Publicitários: Sidebar Bottom (rotação aleatória no mesmo slot) -->
     <div class="ps-sidebar-card ps-sidebar-ad-card">
         <?= pronto_render_ad_rotator($sidebar_ads_bottom, [
+            'slot' => 'sidebar_bottom',
             'badge' => 'Publicidade',
-            'default_alt' => 'Campanha Pronto Saúde',
-            'interval' => 5200
+            'default_alt' => 'Campanha Pronto Saúde'
         ]); ?>
     </div>
     <?php endif; ?>
