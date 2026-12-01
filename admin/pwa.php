@@ -738,7 +738,7 @@ if (empty($pwa_icon_512)) {
                             <p class="text-muted small mb-3">Veja exatamente como o banner aparecerá para os pacientes no site:</p>
                             
                             <!-- Caixa Simuladora do Banner -->
-                            <div class="p-3 bg-white dark-preview rounded-4 shadow border position-relative" id="liveBannerBox" style="font-family: system-ui, -apple-system, sans-serif;">
+                            <div class="p-3 bg-white ps-mockup-light dark-preview rounded-4 shadow border position-relative" id="liveBannerBox" style="font-family: system-ui, -apple-system, sans-serif;">
                                 <!-- Botão Fechar Simulado -->
                                 <span class="position-absolute text-muted" style="top: 12px; right: 14px; font-size: 14px; cursor: default;">
                                     <i class="bi bi-x-lg"></i>

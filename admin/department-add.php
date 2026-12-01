@@ -239,8 +239,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['form1']) || $is_ajax
     font-family: Arial, sans-serif;
 }
 [data-bs-theme="dark"] .google-preview-box {
-    background-color: #202124;
-    border-color: #3c4043;
+    background-color: #0e1828;
+    border-color: #24354f;
 }
 .google-preview-url {
     font-size: 13px;

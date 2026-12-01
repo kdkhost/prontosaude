@@ -13,8 +13,15 @@
     const fileInputs = container.querySelectorAll('input[type="file"]');
 
     fileInputs.forEach(input => {
-      // Evita duplicar se já foi inicializado
-      if (input.dataset.dropzoneInitialized === 'true') return;
+      // Evita duplicar se já foi inicializado ou se pertence a dropzone customizada dedicada
+      if (
+        input.dataset.dropzoneInitialized === 'true' ||
+        input.dataset.noDropzone === 'true' ||
+        input.classList.contains('no-dropzone') ||
+        input.closest('#seoDropzone, .ps-seo-dropzone, .upload-dropzone')
+      ) {
+        return;
+      }
       input.dataset.dropzoneInitialized = 'true';
 
       // Verifica se é campo de imagem

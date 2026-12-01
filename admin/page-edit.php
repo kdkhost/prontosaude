@@ -648,7 +648,7 @@ $public_page_url = function_exists('pronto_get_page_public_url') ? pronto_get_pa
 										</div>
 										<div class="p-2 border-top">
 											<div class="text-uppercase text-muted" style="font-size: 0.68rem; font-weight: 700;">prontosaude.com</div>
-											<div class="fw-bold text-dark text-truncate small" id="whatsappPreviewTitle"><?= !empty($meta_title) ? htmlspecialchars($meta_title) : htmlspecialchars($page_name) ?></div>
+											<div class="fw-bold text-body text-truncate small" id="whatsappPreviewTitle"><?= !empty($meta_title) ? htmlspecialchars($meta_title) : htmlspecialchars($page_name) ?></div>
 											<div class="text-secondary small text-truncate" id="whatsappPreviewDesc"><?= !empty($meta_description) ? htmlspecialchars($meta_description) : 'Clique para ver mais detalhes no site da Pronto Saúde.' ?></div>
 										</div>
 									</div>

@@ -390,11 +390,11 @@ $avgScorePHP = count($pagesList) > 0 ? (int)round($totalScorePHP / count($pagesL
 ?>
 
 <!-- Cabeçalho da Página -->
-<div class="app-content-header py-3 border-bottom mb-4 bg-body">
+<div class="app-content-header pb-2 mb-3 border-bottom">
 	<div class="container-fluid">
 		<div class="row align-items-center">
 			<div class="col-sm-7">
-				<h1 class="h3 mb-1 fw-bold text-body-emphasis d-flex align-items-center gap-2">
+				<h1 class="h3 mb-1 fw-bold text-body d-flex align-items-center gap-2">
 					<i class="bi bi-graph-up-arrow text-primary"></i>
 					Centro de Otimização & SEO Completo
 				</h1>
@@ -403,7 +403,7 @@ $avgScorePHP = count($pagesList) > 0 ? (int)round($totalScorePHP / count($pagesL
 				</p>
 			</div>
 			<div class="col-sm-5 text-sm-end mt-2 mt-sm-0">
-				<span class="badge text-bg-success-subtle text-success border border-success-subtle px-3 py-2 fs-6">
+				<span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2 fs-6">
 					<i class="bi bi-check2-all me-1"></i> Auditoria & Open Graph 100% Ativos
 				</span>
 			</div>
@@ -645,7 +645,7 @@ $avgScorePHP = count($pagesList) > 0 ? (int)round($totalScorePHP / count($pagesL
 												</div>
 
 												<!-- Input File Oculto -->
-												<input type="file" name="og_image" id="inputOgImage" class="d-none" accept="image/jpeg,image/png,image/webp,image/gif">
+												<input type="file" name="og_image" id="inputOgImage" class="d-none no-dropzone" data-no-dropzone="true" accept="image/jpeg,image/png,image/webp,image/gif">
 											</div>
 
 											<!-- Card de Preview Ativo com Proporção 1.91:1 e Inspetor de Dimensões -->
@@ -663,7 +663,7 @@ $avgScorePHP = count($pagesList) > 0 ? (int)round($totalScorePHP / count($pagesL
 														</button>
 													</div>
 												</div>
-												<div class="card-body p-2 text-center bg-dark-subtle position-relative">
+												<div class="card-body p-3 text-center bg-body-tertiary position-relative">
 													<div class="ratio ratio-16x9 rounded overflow-hidden mx-auto shadow-xs" style="max-height: 220px; max-width: 420px;">
 														<img src="" id="currentOgImagePreview" alt="Preview da Imagem Social" style="object-fit: cover; width: 100%; height: 100%;">
 													</div>
@@ -799,7 +799,7 @@ $avgScorePHP = count($pagesList) > 0 ? (int)round($totalScorePHP / count($pagesL
 								</div>
 
 								<!-- Card Google SERP Mockup -->
-								<div class="p-4 bg-white border rounded-3 shadow-sm mb-3" id="serpContainer" style="max-width: 650px;">
+								<div class="p-4 bg-white ps-mockup-light border rounded-3 shadow-sm mb-3" id="serpContainer" style="max-width: 650px;">
 									<div class="d-flex align-items-center gap-2 mb-1">
 										<img src="<?= BASE_URL ?>assets/uploads/<?= htmlspecialchars($settingsSEO['favicon'] ?: 'favicon.png') ?>" alt="Favicon" style="width: 18px; height: 18px; border-radius: 50%;">
 										<div style="line-height: 1.2;">
@@ -826,7 +826,7 @@ $avgScorePHP = count($pagesList) > 0 ? (int)round($totalScorePHP / count($pagesL
 							<div class="tab-pane fade" id="tab-social" role="tabpanel" aria-labelledby="tab-social-btn">
 								<span class="text-body-secondary small fw-semibold d-block mb-3">Pré-visualização do Card ao Compartilhar no WhatsApp, Facebook, LinkedIn e Twitter/X</span>
 
-								<div class="border rounded-3 overflow-hidden shadow-sm bg-white mb-3" style="max-width: 540px;">
+								<div class="border rounded-3 overflow-hidden shadow-sm bg-white ps-mockup-light mb-3" style="max-width: 540px;">
 									<div class="ratio ratio-16x9 bg-dark-subtle overflow-hidden">
 										<img src="<?= BASE_URL . htmlspecialchars($defaultHomeBanner) ?>" alt="Banner Preview" id="socialImageDisplay" style="width: 100%; height: 100%; object-fit: cover;">
 									</div>

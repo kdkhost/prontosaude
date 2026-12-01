@@ -413,7 +413,7 @@ if (strtolower($clean_display_price) === 'sob consulta' || strtolower($clean_dis
                             <p class="text-muted small mb-3">Veja como este plano aparecerá para os visitantes no site público:</p>
 
                             <!-- MOCKUP DO CARD IDÊNTICO AO SITE -->
-                            <div class="p-3 bg-white rounded-4 shadow border position-relative" id="mockupCardBox" style="font-family: system-ui, -apple-system, sans-serif;">
+                            <div class="p-3 bg-white ps-mockup-light rounded-4 shadow border position-relative" id="mockupCardBox" style="font-family: system-ui, -apple-system, sans-serif;">
                                 
                                 <!-- Selo de Destaque -->
                                 <div id="mockupBadgeTag" class="position-absolute px-3 py-1 rounded-pill text-white fw-bold shadow-sm" style="top: -12px; left: 50%; transform: translateX(-50%); font-size: 0.75rem; background: #0a6b74; <?= empty($current_plan['pricing_plan_badge']) ? 'display: none;' : ''; ?>">
