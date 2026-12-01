@@ -603,21 +603,36 @@ foreach ($designations as $desig) {
                                     </div>
                                 </td>
                             </tr>
-                        <?php endforeach; endif; ?>
+                        <?php endforeach; ?>
+                        <tr id="tr-filter-empty" class="d-none">
+                            <td colspan="5" class="text-center py-5 text-body-secondary">
+                                <i class="bi bi-search fs-2 d-block mb-2 text-body-tertiary"></i>
+                                <h6 class="fw-bold mb-1">Nenhuma especialidade encontrada</h6>
+                                <p class="small mb-0">Tente ajustar o termo de pesquisa ou alternar o filtro rápido acima.</p>
+                            </td>
+                        </tr>
+                        <?php endif; ?>
                     </tbody>
                 </table>
             </div>
 
-            <!-- Rodapé da Tabela com Resumo -->
-            <div class="card-footer bg-body py-2 px-3 border-top d-flex flex-wrap align-items-center justify-content-between small text-body-secondary">
-                <div>
-                    Mostrando <span id="contadorVisiveis" class="fw-bold text-body"><?= count($designations); ?></span> de <span class="fw-bold text-body"><?= count($designations); ?></span> especialidades
-                </div>
-                <div>
-                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill">
-                        <i class="bi bi-shield-check me-1"></i>Proteção de integridade referencial ativa
+            <!-- Rodapé da Tabela com Paginação e Resumo -->
+            <div class="card-footer bg-body py-2 px-3 border-top d-flex flex-wrap align-items-center justify-content-between gap-2 small text-body-secondary">
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <label for="selectPerPageDesig" class="mb-0 text-body-secondary">Exibir:</label>
+                    <select id="selectPerPageDesig" class="form-select form-select-sm bg-body text-body border" style="width: auto; min-width: 78px;">
+                        <option value="10" selected>10</option>
+                        <option value="25">25</option>
+                        <option value="50">50</option>
+                        <option value="0">Todas</option>
+                    </select>
+                    <span>
+                        Mostrando <span id="contadorInicioFim" class="fw-bold text-body">0</span> de <span id="contadorVisiveis" class="fw-bold text-body"><?= count($designations); ?></span> especialidades
                     </span>
                 </div>
+                <nav aria-label="Paginação de Especialidades">
+                    <ul class="pagination pagination-sm mb-0" id="paginacaoEspecialidades"></ul>
+                </nav>
             </div>
         </div>
 
@@ -806,6 +821,8 @@ foreach ($designations as $desig) {
 <script>
 (function () {
     let currentFilterType = 'todos';
+    let currentPage = 1;
+    let perPage = 10;
 
     function escapeHtml(str) {
         return String(str || '')
@@ -821,14 +838,67 @@ foreach ($designations as $desig) {
         return bootstrap.Modal.getOrCreateInstance(el);
     }
 
-    function aplicarFiltros() {
-        const inputBusca = document.getElementById('filtroBuscaEspecialidade');
-        const btnLimpar  = document.getElementById('btnLimparBusca');
-        const tabelaRows = document.querySelectorAll('#tabelaEspecialidades tbody tr[data-name]');
-        const countSpan  = document.getElementById('contadorVisiveis');
+    function renderizarPaginacao(totalFiltered, totalPages) {
+        const ul = document.getElementById('paginacaoEspecialidades');
+        if (!ul) return;
+
+        if (totalFiltered === 0 || perPage <= 0 || totalPages <= 1) {
+            ul.innerHTML = '';
+            return;
+        }
+
+        const createItem = (label, page, disabled, active) => {
+            const liClass = ['page-item', disabled ? 'disabled' : '', active ? 'active' : ''].filter(Boolean).join(' ');
+            const ariaCurrent = active ? ' aria-current="page"' : '';
+            if (disabled) {
+                return `<li class="${liClass}"><span class="page-link">${label}</span></li>`;
+            }
+            return `<li class="${liClass}"${ariaCurrent}><button type="button" class="page-link desig-page-btn" data-page="${page}">${label}</button></li>`;
+        };
+
+        let html = '';
+        html += createItem('<i class="bi bi-chevron-left"></i>', currentPage - 1, currentPage <= 1, false);
+
+        const delta = 1;
+        const pagesToShow = [];
+        for (let p = 1; p <= totalPages; p++) {
+            if (p === 1 || p === totalPages || (p >= currentPage - delta && p <= currentPage + delta)) {
+                pagesToShow.push(p);
+            }
+        }
+
+        let prevPage = 0;
+        pagesToShow.forEach(p => {
+            if (prevPage && p - prevPage > 1) {
+                html += `<li class="page-item disabled"><span class="page-link">...</span></li>`;
+            }
+            html += createItem(String(p), p, false, p === currentPage);
+            prevPage = p;
+        });
+
+        html += createItem('<i class="bi bi-chevron-right"></i>', currentPage + 1, currentPage >= totalPages, false);
+        ul.innerHTML = html;
+    }
+
+    function aplicarFiltros(resetPage) {
+        if (resetPage === true) {
+            currentPage = 1;
+        }
+
+        const inputBusca    = document.getElementById('filtroBuscaEspecialidade');
+        const btnLimpar     = document.getElementById('btnLimparBusca');
+        const tabelaRows    = Array.from(document.querySelectorAll('#tabelaEspecialidades tbody tr[data-name]'));
+        const countSpan     = document.getElementById('contadorVisiveis');
+        const rangeSpan     = document.getElementById('contadorInicioFim');
+        const filterEmptyTr = document.getElementById('tr-filter-empty');
+        const selectPerPage = document.getElementById('selectPerPageDesig');
+
+        if (selectPerPage) {
+            perPage = parseInt(selectPerPage.value || '10', 10);
+            if (isNaN(perPage)) perPage = 10;
+        }
 
         const termo = inputBusca ? inputBusca.value.trim().toLowerCase() : '';
-        let visiveis = 0;
 
         if (btnLimpar) {
             if (termo.length > 0) {
@@ -838,6 +908,7 @@ foreach ($designations as $desig) {
             }
         }
 
+        const matchedRows = [];
         tabelaRows.forEach(row => {
             const nomeRow   = (row.getAttribute('data-name') || '').toLowerCase();
             const hasDocs   = row.getAttribute('data-has-doctors') === '1';
@@ -857,14 +928,50 @@ foreach ($designations as $desig) {
             }
 
             if (matchTexto && matchTipo) {
-                row.classList.remove('d-none');
-                visiveis++;
+                matchedRows.push(row);
             } else {
                 row.classList.add('d-none');
             }
         });
 
-        if (countSpan) countSpan.textContent = visiveis;
+        const totalFiltered = matchedRows.length;
+        const effectivePerPage = perPage > 0 ? perPage : Math.max(1, totalFiltered);
+        const totalPages = totalFiltered > 0 ? Math.ceil(totalFiltered / effectivePerPage) : 1;
+
+        if (currentPage > totalPages) currentPage = totalPages;
+        if (currentPage < 1) currentPage = 1;
+
+        const startIdx = (currentPage - 1) * effectivePerPage;
+        const endIdx   = startIdx + effectivePerPage;
+
+        matchedRows.forEach((row, idx) => {
+            if (idx >= startIdx && idx < endIdx) {
+                row.classList.remove('d-none');
+            } else {
+                row.classList.add('d-none');
+            }
+        });
+
+        if (filterEmptyTr) {
+            if (tabelaRows.length > 0 && totalFiltered === 0) {
+                filterEmptyTr.classList.remove('d-none');
+            } else {
+                filterEmptyTr.classList.add('d-none');
+            }
+        }
+
+        if (countSpan) countSpan.textContent = totalFiltered;
+        if (rangeSpan) {
+            if (totalFiltered === 0) {
+                rangeSpan.textContent = '0';
+            } else {
+                const shownStart = startIdx + 1;
+                const shownEnd   = Math.min(endIdx, totalFiltered);
+                rangeSpan.textContent = `${shownStart}–${shownEnd}`;
+            }
+        }
+
+        renderizarPaginacao(totalFiltered, totalPages);
     }
 
     // Hook chamado automaticamente pelo pronto-switches.js após alternar status via AJAX
@@ -1022,7 +1129,9 @@ foreach ($designations as $desig) {
 
     function initDesignationPage() {
         currentFilterType = 'todos';
-        aplicarFiltros();
+        currentPage = 1;
+        perPage = 10;
+        aplicarFiltros(true);
     }
 
     // Registra delegação global apenas uma vez (evita duplicação em navegações SPA)
@@ -1032,14 +1141,33 @@ foreach ($designations as $desig) {
         // Filtro por texto
         document.addEventListener('input', function (e) {
             if (e.target && e.target.id === 'filtroBuscaEspecialidade') {
-                aplicarFiltros();
+                aplicarFiltros(true);
             }
         });
 
-        // Cliques em filtros, limpar busca, ver médicos, editar e excluir
+        // Seletor de itens por página
+        document.addEventListener('change', function (e) {
+            if (e.target && e.target.id === 'selectPerPageDesig') {
+                aplicarFiltros(true);
+            }
+        });
+
+        // Cliques em paginação, filtros, limpar busca, ver médicos, editar e excluir
         document.addEventListener('click', function (e) {
             const tabela = document.getElementById('tabelaEspecialidades');
             if (!tabela) return;
+
+            // Troca de página na paginação
+            const pageBtn = e.target.closest('.desig-page-btn');
+            if (pageBtn) {
+                e.preventDefault();
+                const targetPage = parseInt(pageBtn.getAttribute('data-page') || '1', 10);
+                if (!isNaN(targetPage) && targetPage >= 1) {
+                    currentPage = targetPage;
+                    aplicarFiltros(false);
+                }
+                return;
+            }
 
             // Limpar pesquisa
             const btnLimpar = e.target.closest('#btnLimparBusca');
@@ -1048,20 +1176,20 @@ foreach ($designations as $desig) {
                 const inputBusca = document.getElementById('filtroBuscaEspecialidade');
                 if (inputBusca) {
                     inputBusca.value = '';
-                    aplicarFiltros();
+                    aplicarFiltros(true);
                     inputBusca.focus();
                 }
                 return;
             }
 
-            // Filtros rápidos (Todas / Com Médicos / Sem Médicos)
+            // Filtros rápidos (Todas / Ativas / Inativas / Com Médicos / Sem Médicos)
             const filterBtn = e.target.closest('.btn-filter');
             if (filterBtn) {
                 e.preventDefault();
                 document.querySelectorAll('.btn-filter').forEach(b => b.classList.remove('active'));
                 filterBtn.classList.add('active');
                 currentFilterType = filterBtn.getAttribute('data-filter') || 'todos';
-                aplicarFiltros();
+                aplicarFiltros(true);
                 return;
             }
 
@@ -1155,7 +1283,7 @@ foreach ($designations as $desig) {
                                         tr.style.transform = 'translateX(20px)';
                                         setTimeout(() => {
                                             tr.remove();
-                                            aplicarFiltros();
+                                            window.updateSummaryCounters();
                                         }, 350);
                                     }
 
