@@ -355,63 +355,58 @@ $has_logo_dark = (!empty($logo_dark) && file_exists(__DIR__ . '/../assets/upload
 			margin-bottom: 1.75rem;
 		}
 
-		/* Inputs Limpos e Padronizados com adminlte4-compat */
+		/* Inputs Limpos e Padronizados com adminlte4-compat (.input-group nativo) */
+		.ps-auth-box {
+			--ps-input-height: 46px;
+			--ps-input-radius: 0.55rem;
+		}
 		.ps-auth-label {
 			font-size: 0.86rem;
 			font-weight: 600;
 			color: var(--bs-emphasis-color);
 			margin-bottom: 0.4rem;
 		}
-		.ps-auth-input-wrap {
-			position: relative;
+		.ps-auth-box .input-group-text {
+			min-width: 44px;
+			border-color: var(--ps-input-border) !important;
+			transition: border-color 0.2s ease, color 0.2s ease;
 		}
-		.ps-auth-input-icon {
-			position: absolute;
-			left: 0.9rem;
-			top: 50%;
-			transform: translateY(-50%);
-			color: var(--bs-secondary-color);
-			font-size: 1rem;
-			pointer-events: none;
+		.ps-auth-box .input-group .form-control {
+			padding: 0.55rem 0.9rem !important;
+			font-size: 0.95rem !important;
 		}
-		.ps-auth-control {
-			height: 46px;
-			padding-left: 2.6rem;
-			padding-right: 2.75rem;
-			border-radius: 0.55rem !important;
-			font-size: 0.95rem;
-			background-color: var(--ps-input-bg) !important;
-			border: 1px solid var(--ps-input-border) !important;
-			color: var(--ps-input-color) !important;
-			transition: border-color 0.18s ease, box-shadow 0.18s ease;
-		}
-		.ps-auth-control:focus {
+		.ps-auth-box .input-group:focus-within .input-group-text,
+		.ps-auth-box .input-group:focus-within .form-control {
 			border-color: var(--ps-primary) !important;
-			box-shadow: 0 0 0 0.22rem rgba(10, 107, 116, 0.16) !important;
 		}
-		.ps-auth-control.is-invalid {
+		.ps-auth-box .input-group:focus-within {
+			box-shadow: 0 0 0 0.22rem rgba(10, 107, 116, 0.16);
+			border-radius: var(--ps-input-radius);
+		}
+		.ps-auth-box .input-group .form-control:focus {
+			box-shadow: none !important;
+		}
+		.ps-auth-box .form-control.is-invalid {
 			border-color: var(--ps-danger) !important;
 		}
 		.ps-auth-toggle-pass {
-			position: absolute;
-			right: 0.4rem;
-			top: 50%;
-			transform: translateY(-50%);
-			width: 34px;
-			height: 34px;
-			display: flex;
-			align-items: center;
-			justify-content: center;
-			border: none;
-			background: transparent;
-			color: var(--bs-secondary-color);
-			border-radius: 0.4rem;
 			cursor: pointer;
 			transition: color 0.15s ease, background-color 0.15s ease;
 		}
 		.ps-auth-toggle-pass:hover {
-			color: var(--bs-emphasis-color);
-			background-color: rgba(100, 116, 139, 0.12);
+			color: var(--ps-primary) !important;
+		}
+		[data-bs-theme="dark"] .ps-auth-toggle-pass:hover {
+			color: #5eead4 !important;
+		}
+		/* Previne bloco azul/branco do autofill do Chrome/Edge */
+		.ps-auth-box input:-webkit-autofill,
+		.ps-auth-box input:-webkit-autofill:hover,
+		.ps-auth-box input:-webkit-autofill:focus {
+			-webkit-box-shadow: 0 0 0 1000px var(--ps-input-bg) inset !important;
+			-webkit-text-fill-color: var(--ps-input-color) !important;
+			caret-color: var(--ps-input-color);
+			transition: background-color 5000s ease-in-out 0s;
 		}
 
 		.ps-caps-hint {
@@ -562,10 +557,10 @@ if (function_exists('pronto_render_preloader') && !empty($config)) {
 
 						<div class="mb-3">
 							<label for="email" class="ps-auth-label">E-mail de acesso</label>
-							<div class="ps-auth-input-wrap">
-								<i class="bi bi-envelope ps-auth-input-icon"></i>
+							<div class="input-group">
+								<span class="input-group-text"><i class="bi bi-envelope"></i></span>
 								<input type="email"
-								       class="form-control ps-auth-control no-mask"
+								       class="form-control no-mask"
 								       id="email"
 								       name="email"
 								       autocomplete="username"
@@ -583,16 +578,16 @@ if (function_exists('pronto_render_preloader') && !empty($config)) {
 									Esqueceu a senha?
 								</a>
 							</div>
-							<div class="ps-auth-input-wrap">
-								<i class="bi bi-lock ps-auth-input-icon"></i>
+							<div class="input-group">
+								<span class="input-group-text"><i class="bi bi-lock"></i></span>
 								<input type="password"
-								       class="form-control ps-auth-control no-mask"
+								       class="form-control no-mask"
 								       id="password"
 								       name="password"
 								       autocomplete="current-password"
 								       placeholder="Digite sua senha"
 								       required>
-								<button type="button" class="ps-auth-toggle-pass" id="btnTogglePassword" aria-label="Mostrar ou ocultar senha" title="Mostrar/ocultar senha">
+								<button type="button" class="input-group-text ps-auth-toggle-pass" id="btnTogglePassword" aria-label="Mostrar ou ocultar senha" title="Mostrar/ocultar senha">
 									<i class="bi bi-eye"></i>
 								</button>
 							</div>
