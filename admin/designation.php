@@ -272,31 +272,196 @@ foreach ($designations as $desig) {
 <style>
 /* Estilos Customizados e Harmonizados para a Gestão de Especialidades */
 .kpi-card {
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    border: 1px solid var(--bs-border-color-translucent, rgba(0, 0, 0, 0.06)) !important;
+    border-radius: 1rem !important;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    cursor: pointer;
 }
 .kpi-card:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.08) !important;
+    transform: translateY(-3px);
+    box-shadow: 0 0.65rem 1.4rem rgba(10, 107, 116, 0.1) !important;
+    border-color: rgba(10, 107, 116, 0.35) !important;
 }
 .kpi-icon-circle {
-    width: 48px;
-    height: 48px;
-    border-radius: 50%;
+    width: 50px;
+    height: 50px;
+    border-radius: 14px;
     display: flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
 }
-.badge-count-pill {
-    font-size: 0.78rem;
-    padding: 0.35rem 0.7rem;
-    letter-spacing: 0.2px;
+.desig-main-card {
+    border: 1px solid var(--bs-border-color-translucent, rgba(0, 0, 0, 0.07)) !important;
+    border-radius: 1rem !important;
+    overflow: hidden;
+}
+.desig-toolbar {
+    background: var(--bs-tertiary-bg, #f8fafc);
+    border-bottom: 1px solid var(--bs-border-color-translucent, rgba(0, 0, 0, 0.08));
+}
+.desig-search-wrap {
+    position: relative;
+}
+.desig-search-wrap .desig-search-icon {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--bs-secondary-color);
+    pointer-events: none;
+    z-index: 3;
+}
+.desig-search-wrap .desig-search-input {
+    padding-left: 38px !important;
+    padding-right: 36px !important;
+    height: 38px !important;
+    min-height: 38px !important;
+    border-radius: 999px !important;
+    font-size: 0.875rem !important;
+}
+.desig-search-wrap .desig-clear-btn {
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 3;
+}
+.desig-filter-pill {
+    border-radius: 999px !important;
+    padding: 0.35rem 0.78rem !important;
+    font-size: 0.8rem !important;
+    font-weight: 600;
+    border: 1px solid var(--bs-border-color) !important;
+    background: var(--bs-body-bg);
+    color: var(--bs-secondary-color);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    transition: all 0.18s ease;
+}
+.desig-filter-pill:hover {
+    border-color: var(--ps-primary, #0a6b74) !important;
+    color: var(--ps-primary, #0a6b74);
+    background: rgba(10, 107, 116, 0.06);
+}
+.desig-filter-pill.active {
+    background: var(--ps-primary, #0a6b74) !important;
+    border-color: var(--ps-primary, #0a6b74) !important;
+    color: #ffffff !important;
+    box-shadow: 0 3px 10px rgba(10, 107, 116, 0.25);
+}
+.desig-filter-pill.active .badge {
+    background: rgba(255, 255, 255, 0.22) !important;
+    color: #ffffff !important;
+}
+.table-designation thead th {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    padding-top: 0.85rem;
+    padding-bottom: 0.85rem;
+    border-bottom: 1px solid var(--bs-border-color);
+}
+.table-designation tbody td {
+    padding-top: 0.85rem;
+    padding-bottom: 0.85rem;
+    border-bottom-color: var(--bs-border-color-translucent, rgba(0, 0, 0, 0.05));
 }
 .table-designation tbody tr {
-    transition: background-color 0.15s ease-in-out;
+    transition: background-color 0.15s ease-in-out, opacity 0.2s ease;
 }
 .table-designation tbody tr:hover {
-    background-color: var(--bs-tertiary-bg, rgba(0, 0, 0, 0.02));
+    background-color: rgba(10, 107, 116, 0.035);
+}
+.table-designation tbody tr[data-status="inactive"] .desig-identity {
+    opacity: 0.65;
+}
+.desig-avatar-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 1rem;
+}
+.badge-count-pill {
+    font-size: 0.77rem;
+    padding: 0.4rem 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.15px;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.btn-view-doctors:hover .badge-count-pill {
+    transform: translateY(-1px);
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.08);
+}
+.desig-action-btn {
+    width: 32px;
+    height: 32px;
+    padding: 0 !important;
+    border-radius: 8px !important;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.88rem;
+}
+.desig-footer-bar {
+    background: var(--bs-tertiary-bg, #f8fafc);
+    border-top: 1px solid var(--bs-border-color-translucent, rgba(0, 0, 0, 0.08));
+}
+.desig-perpage-select {
+    height: 32px !important;
+    min-height: 32px !important;
+    padding: 0.2rem 1.85rem 0.2rem 0.65rem !important;
+    border-radius: 8px !important;
+    font-size: 0.8rem !important;
+    font-weight: 600;
+    width: auto !important;
+}
+.desig-pagination {
+    gap: 4px;
+}
+.desig-pagination .page-link {
+    min-width: 32px;
+    height: 32px;
+    padding: 0 0.6rem;
+    border-radius: 8px !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.82rem;
+    font-weight: 600;
+    border: 1px solid var(--bs-border-color);
+    background-color: var(--bs-body-bg);
+    color: var(--bs-body-color);
+    transition: all 0.16s ease;
+    box-shadow: none;
+}
+.desig-pagination .page-link:hover {
+    background-color: rgba(10, 107, 116, 0.1);
+    border-color: var(--ps-primary, #0a6b74);
+    color: var(--ps-primary, #0a6b74);
+}
+.desig-pagination .page-item.active .page-link {
+    background-color: var(--ps-primary, #0a6b74);
+    border-color: var(--ps-primary, #0a6b74);
+    color: #ffffff;
+    box-shadow: 0 3px 10px rgba(10, 107, 116, 0.28);
+}
+.desig-pagination .page-item.disabled .page-link {
+    opacity: 0.45;
+    background-color: transparent;
+    cursor: default;
 }
 .doctor-avatar-sm {
     width: 38px;
@@ -338,16 +503,18 @@ foreach ($designations as $desig) {
 <div class="app-content">
     <div class="container-fluid">
 
-        <!-- Mini Cards de Indicadores (KPIs) -->
+        <!-- Mini Cards de Indicadores (KPIs Interativos) -->
         <div class="row g-3 mb-4">
             <!-- Total de Especialidades -->
             <div class="col-12 col-sm-6 col-xl-3">
-                <div class="card border-0 shadow-sm rounded-3 h-100 kpi-card">
+                <div class="card shadow-sm h-100 kpi-card kpi-quick-filter" data-filter-target="todos" title="Filtrar: Todas as especialidades">
                     <div class="card-body d-flex align-items-center justify-content-between p-3">
                         <div>
-                            <span class="text-uppercase fw-semibold text-body-secondary small d-block mb-1">Especialidades</span>
-                            <h3 class="mb-0 fw-bold text-body"><?= $total_especialidades; ?></h3>
-                            <span class="text-body-secondary small">Áreas cadastradas</span>
+                            <span class="text-uppercase fw-semibold text-body-secondary small d-block mb-1" style="font-size: 0.72rem; letter-spacing: 0.05em;">Especialidades</span>
+                            <h3 class="mb-1 fw-bold text-body" id="kpiTotalDesig"><?= $total_especialidades; ?></h3>
+                            <span class="text-body-secondary small">
+                                <span id="kpiAtivasInline" class="text-success fw-semibold"><?= $total_ativas; ?> ativas</span> · <span id="kpiInativasInline" class="text-danger fw-semibold"><?= $total_inativas; ?> inativas</span>
+                            </span>
                         </div>
                         <div class="kpi-icon-circle bg-primary-subtle text-primary">
                             <i class="bi bi-award fs-4"></i>
@@ -358,12 +525,12 @@ foreach ($designations as $desig) {
 
             <!-- Especialidades com Médicos -->
             <div class="col-12 col-sm-6 col-xl-3">
-                <div class="card border-0 shadow-sm rounded-3 h-100 kpi-card">
+                <div class="card shadow-sm h-100 kpi-card kpi-quick-filter" data-filter-target="com-medicos" title="Filtrar: Apenas especialidades com médicos">
                     <div class="card-body d-flex align-items-center justify-content-between p-3">
                         <div>
-                            <span class="text-uppercase fw-semibold text-body-secondary small d-block mb-1">Com Especialistas</span>
-                            <h3 class="mb-0 fw-bold text-success"><?= $total_com_medicos; ?></h3>
-                            <span class="text-body-secondary small">Com médicos no corpo clínico</span>
+                            <span class="text-uppercase fw-semibold text-body-secondary small d-block mb-1" style="font-size: 0.72rem; letter-spacing: 0.05em;">Com Especialistas</span>
+                            <h3 class="mb-1 fw-bold text-success" id="kpiComMedicos"><?= $total_com_medicos; ?></h3>
+                            <span class="text-body-secondary small">Áreas com médicos ativos</span>
                         </div>
                         <div class="kpi-icon-circle bg-success-subtle text-success">
                             <i class="bi bi-person-check fs-4"></i>
@@ -374,12 +541,12 @@ foreach ($designations as $desig) {
 
             <!-- Especialidades Livres / Sem Médicos -->
             <div class="col-12 col-sm-6 col-xl-3">
-                <div class="card border-0 shadow-sm rounded-3 h-100 kpi-card">
+                <div class="card shadow-sm h-100 kpi-card kpi-quick-filter" data-filter-target="sem-medicos" title="Filtrar: Especialidades disponíveis para vínculo">
                     <div class="card-body d-flex align-items-center justify-content-between p-3">
                         <div>
-                            <span class="text-uppercase fw-semibold text-body-secondary small d-block mb-1">Sem Especialista</span>
-                            <h3 class="mb-0 fw-bold text-warning"><?= $total_sem_medicos; ?></h3>
-                            <span class="text-body-secondary small">Disponíveis para vínculo</span>
+                            <span class="text-uppercase fw-semibold text-body-secondary small d-block mb-1" style="font-size: 0.72rem; letter-spacing: 0.05em;">Sem Especialista</span>
+                            <h3 class="mb-1 fw-bold text-warning" id="kpiSemMedicos"><?= $total_sem_medicos; ?></h3>
+                            <span class="text-body-secondary small">Aguardando vínculo clínico</span>
                         </div>
                         <div class="kpi-icon-circle bg-warning-subtle text-warning">
                             <i class="bi bi-person-dash fs-4"></i>
@@ -390,12 +557,12 @@ foreach ($designations as $desig) {
 
             <!-- Total Geral de Médicos -->
             <div class="col-12 col-sm-6 col-xl-3">
-                <div class="card border-0 shadow-sm rounded-3 h-100 kpi-card">
+                <div class="card shadow-sm h-100 kpi-card kpi-quick-filter" data-filter-target="ativas" title="Filtrar: Especialidades ativas no portal">
                     <div class="card-body d-flex align-items-center justify-content-between p-3">
                         <div>
-                            <span class="text-uppercase fw-semibold text-body-secondary small d-block mb-1">Corpo Clínico</span>
-                            <h3 class="mb-0 fw-bold text-info"><?= $total_medicos_geral; ?></h3>
-                            <span class="text-body-secondary small">Total de especialistas</span>
+                            <span class="text-uppercase fw-semibold text-body-secondary small d-block mb-1" style="font-size: 0.72rem; letter-spacing: 0.05em;">Corpo Clínico</span>
+                            <h3 class="mb-1 fw-bold text-info" id="kpiTotalMedicos"><?= $total_medicos_geral; ?></h3>
+                            <span class="text-body-secondary small">Vínculos em especialidades</span>
                         </div>
                         <div class="kpi-icon-circle bg-info-subtle text-info">
                             <i class="bi bi-people fs-4"></i>
@@ -405,42 +572,57 @@ foreach ($designations as $desig) {
             </div>
         </div>
 
-        <!-- Card da Tabela com Barra de Filtros Rápidos -->
-        <div class="card border-0 shadow-sm rounded-3 mb-4">
-            <div class="card-header bg-body py-3 border-bottom">
-                <div class="row g-2 align-items-center justify-content-between">
-                    <!-- Campo de Busca em Tempo Real -->
-                    <div class="col-12 col-md-5 col-lg-4">
-                        <div class="input-group input-group-sm">
-                            <span class="input-group-text bg-body-tertiary text-body-secondary border">
-                                <i class="bi bi-search"></i>
-                            </span>
-                            <input type="text" id="filtroBuscaEspecialidade" class="form-control bg-body text-body border" placeholder="Buscar por nome da especialidade...">
-                            <button class="btn btn-outline-secondary border d-none" type="button" id="btnLimparBusca" title="Limpar pesquisa">
-                                <i class="bi bi-x"></i>
+        <!-- Card da Tabela com Barra de Filtros Rápidos e Paginação Moderna -->
+        <div class="card shadow-sm mb-4 desig-main-card">
+            <div class="card-header desig-toolbar py-3 px-3 px-md-4">
+                <div class="d-flex flex-column flex-xl-row align-items-stretch align-items-xl-center justify-content-between gap-3">
+                    <!-- Campo de Busca + Seletor por Página -->
+                    <div class="d-flex flex-wrap align-items-center gap-2" style="flex: 1 1 320px; max-width: 460px;">
+                        <div class="desig-search-wrap flex-grow-1">
+                            <i class="bi bi-search desig-search-icon"></i>
+                            <input type="text" id="filtroBuscaEspecialidade" class="form-control bg-body text-body border desig-search-input" placeholder="Buscar especialidade pelo nome...">
+                            <button class="btn btn-outline-secondary border-0 desig-clear-btn d-none" type="button" id="btnLimparBusca" title="Limpar pesquisa">
+                                <i class="bi bi-x-lg" style="font-size: 0.75rem;"></i>
                             </button>
+                        </div>
+                        <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                            <label for="selectPerPageDesig" class="mb-0 small fw-semibold text-body-secondary d-none d-sm-inline">Exibir:</label>
+                            <select id="selectPerPageDesig" class="form-select form-select-sm bg-body text-body border desig-perpage-select" aria-label="Quantidade de registros por página">
+                                <option value="10" selected>10 / pág.</option>
+                                <option value="25">25 / pág.</option>
+                                <option value="50">50 / pág.</option>
+                                <option value="0">Todas</option>
+                            </select>
                         </div>
                     </div>
 
-                    <!-- Botões de Filtro Rápido -->
-                    <div class="col-12 col-md-7 col-lg-8 text-md-end">
-                        <div class="btn-group btn-group-sm flex-wrap shadow-2xs" role="group" aria-label="Filtros Rápidos">
-                            <button type="button" class="btn btn-outline-primary active btn-filter" data-filter="todos">
-                                Todas <span id="badgeCountTodos" class="badge bg-primary text-white ms-1 rounded-pill"><?= $total_especialidades; ?></span>
-                            </button>
-                            <button type="button" class="btn btn-outline-primary btn-filter" data-filter="ativas">
-                                Ativas <span id="badgeCountAtivas" class="badge bg-success-subtle text-success ms-1 rounded-pill"><?= $total_ativas; ?></span>
-                            </button>
-                            <button type="button" class="btn btn-outline-primary btn-filter" data-filter="inativas">
-                                Inativas <span id="badgeCountInativas" class="badge bg-danger-subtle text-danger ms-1 rounded-pill"><?= $total_inativas; ?></span>
-                            </button>
-                            <button type="button" class="btn btn-outline-primary btn-filter" data-filter="com-medicos">
-                                Com Médicos <span class="badge bg-info-subtle text-info ms-1 rounded-pill"><?= $total_com_medicos; ?></span>
-                            </button>
-                            <button type="button" class="btn btn-outline-primary btn-filter" data-filter="sem-medicos">
-                                Sem Médicos <span class="badge bg-warning-subtle text-warning ms-1 rounded-pill"><?= $total_sem_medicos; ?></span>
-                            </button>
-                        </div>
+                    <!-- Pílulas de Filtro Rápido -->
+                    <div class="d-flex flex-wrap align-items-center justify-content-start justify-content-xl-end gap-2" role="group" aria-label="Filtros Rápidos">
+                        <button type="button" class="btn desig-filter-pill active btn-filter" data-filter="todos">
+                            <i class="bi bi-grid-fill"></i>
+                            <span>Todas</span>
+                            <span id="badgeCountTodos" class="badge bg-primary-subtle text-primary rounded-pill"><?= $total_especialidades; ?></span>
+                        </button>
+                        <button type="button" class="btn desig-filter-pill btn-filter" data-filter="ativas">
+                            <i class="bi bi-check-circle-fill text-success"></i>
+                            <span>Ativas</span>
+                            <span id="badgeCountAtivas" class="badge bg-success-subtle text-success rounded-pill"><?= $total_ativas; ?></span>
+                        </button>
+                        <button type="button" class="btn desig-filter-pill btn-filter" data-filter="inativas">
+                            <i class="bi bi-pause-circle-fill text-danger"></i>
+                            <span>Inativas</span>
+                            <span id="badgeCountInativas" class="badge bg-danger-subtle text-danger rounded-pill"><?= $total_inativas; ?></span>
+                        </button>
+                        <button type="button" class="btn desig-filter-pill btn-filter" data-filter="com-medicos">
+                            <i class="bi bi-person-check-fill text-info"></i>
+                            <span>Com Médicos</span>
+                            <span id="badgeCountComMedicos" class="badge bg-info-subtle text-info rounded-pill"><?= $total_com_medicos; ?></span>
+                        </button>
+                        <button type="button" class="btn desig-filter-pill btn-filter" data-filter="sem-medicos">
+                            <i class="bi bi-person-plus-fill text-warning"></i>
+                            <span>Sem Médicos</span>
+                            <span id="badgeCountSemMedicos" class="badge bg-warning-subtle text-warning rounded-pill"><?= $total_sem_medicos; ?></span>
+                        </button>
                     </div>
                 </div>
             </div>
@@ -448,13 +630,13 @@ foreach ($designations as $desig) {
             <!-- Tabela de Especialidades -->
             <div class="card-body table-responsive p-0">
                 <table id="tabelaEspecialidades" class="table table-hover table-designation align-middle mb-0 w-100 no-datatable">
-                    <thead class="bg-body-tertiary text-body-secondary small text-uppercase">
+                    <thead class="bg-body-tertiary text-body-secondary text-uppercase">
                         <tr>
-                            <th width="60" class="text-center py-3">#</th>
-                            <th class="py-3">Nome da Especialidade / Designação</th>
-                            <th width="200" class="text-center py-3">Médicos Vinculados</th>
-                            <th width="160" class="text-center py-3">Status (Ativo)</th>
-                            <th width="160" class="text-center py-3">Ações</th>
+                            <th width="64" class="text-center">#</th>
+                            <th>Especialidade / Área de Atuação</th>
+                            <th width="215" class="text-center">Médicos Vinculados</th>
+                            <th width="165" class="text-center">Status (Ativo)</th>
+                            <th width="145" class="text-center">Ações</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -488,19 +670,30 @@ foreach ($designations as $desig) {
                                 data-status="<?= $is_desig_active ? 'active' : 'inactive'; ?>">
                                 
                                 <!-- Número Sequencial -->
-                                <td class="text-center text-body-secondary fw-semibold small">
+                                <td class="text-center text-body-secondary fw-semibold small desig-seq-cell">
                                     <?= $seq; ?>
                                 </td>
 
                                 <!-- Nome da Especialidade -->
                                 <td>
-                                    <div class="d-flex align-items-center gap-2">
-                                        <div class="rounded-circle bg-primary-subtle text-primary d-flex align-items-center justify-content-center" style="width: 34px; height: 34px; flex-shrink: 0;">
-                                            <i class="bi bi-award"></i>
+                                    <div class="d-flex align-items-center gap-3 desig-identity">
+                                        <div class="desig-avatar-icon <?= $has_docs ? 'bg-primary-subtle text-primary' : 'bg-secondary-subtle text-secondary'; ?>">
+                                            <i class="bi bi-award-fill"></i>
                                         </div>
-                                        <div>
-                                            <span class="fw-bold text-body fs-6 desig-name-text"><?= $d_name; ?></span>
-                                            <span class="d-block text-body-secondary small" style="font-size: 11px;">ID #<?= $d_id; ?></span>
+                                        <div class="min-w-0">
+                                            <a href="javascript:void(0)" 
+                                               class="fw-bold text-body text-decoration-none fs-6 desig-name-text btn-view-doctors d-inline-block"
+                                               data-id="<?= $d_id; ?>"
+                                               data-name="<?= $d_name; ?>"
+                                               title="Gerenciar médicos desta especialidade">
+                                                <?= $d_name; ?>
+                                            </a>
+                                            <div class="d-flex align-items-center gap-2 mt-0">
+                                                <span class="badge bg-body-tertiary text-body-secondary border rounded-pill" style="font-size: 10.5px; font-weight: 600;">ID #<?= $d_id; ?></span>
+                                                <?php if ($tot_docs > 0 && $act_docs < $tot_docs): ?>
+                                                    <span class="text-body-secondary" style="font-size: 11px;">(<?= $act_docs; ?> ativo<?= $act_docs === 1 ? '' : 's'; ?>)</span>
+                                                <?php endif; ?>
+                                            </div>
                                         </div>
                                     </div>
                                 </td>
@@ -514,7 +707,7 @@ foreach ($designations as $desig) {
                                                 data-name="<?= $d_name; ?>" 
                                                 data-bs-toggle="tooltip"
                                                 title="Clique para ver ou vincular médicos">
-                                            <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill badge-count-pill d-inline-flex align-items-center gap-1 shadow-2xs">
+                                            <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill badge-count-pill d-inline-flex align-items-center gap-1">
                                                 <i class="bi bi-person-check-fill"></i>
                                                 <span><?= $tot_docs; ?> <?= $tot_docs === 1 ? 'médico' : 'médicos'; ?></span>
                                                 <i class="bi bi-chevron-right ms-1" style="font-size: 9px;"></i>
@@ -527,7 +720,7 @@ foreach ($designations as $desig) {
                                                 data-name="<?= $d_name; ?>" 
                                                 data-bs-toggle="tooltip"
                                                 title="Nenhum médico vinculado — clique para vincular ou cadastrar">
-                                            <span class="badge bg-warning-subtle text-warning border border-warning-subtle rounded-pill badge-count-pill d-inline-flex align-items-center gap-1 shadow-2xs">
+                                            <span class="badge bg-warning-subtle text-warning border border-warning-subtle rounded-pill badge-count-pill d-inline-flex align-items-center gap-1">
                                                 <i class="bi bi-person-plus-fill"></i>
                                                 <span>Sem vínculo · Vincular</span>
                                             </span>
@@ -550,19 +743,19 @@ foreach ($designations as $desig) {
                                                data-inactive-text="Inativa"
                                                data-badge-target="#badge_desig_<?= $d_id; ?>"
                                                <?= $is_desig_active ? 'checked' : ''; ?>>
-                                        <span id="badge_desig_<?= $d_id; ?>" class="badge <?= $is_desig_active ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-danger-subtle text-danger border border-danger-subtle'; ?> rounded-pill small status-badge">
+                                        <span id="badge_desig_<?= $d_id; ?>" class="badge <?= $is_desig_active ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-danger-subtle text-danger border border-danger-subtle'; ?> rounded-pill small status-badge" style="min-width: 58px;">
                                             <?= $is_desig_active ? 'Ativa' : 'Inativa'; ?>
                                         </span>
                                     </div>
                                 </td>
 
                                 <!-- Botões de Ação -->
-                                <td class="text-center">
-                                    <div class="btn-group btn-group-sm" role="group">
+                                <td class="text-center text-nowrap">
+                                    <div class="d-inline-flex align-items-center justify-content-center gap-1">
                                         <!-- Ver Médicos / Vincular -->
                                         <?php if ($tot_docs > 0): ?>
                                             <button type="button" 
-                                                    class="btn btn-outline-info btn-view-doctors" 
+                                                    class="btn btn-outline-info btn-sm desig-action-btn btn-view-doctors" 
                                                     data-id="<?= $d_id; ?>" 
                                                     data-name="<?= $d_name; ?>" 
                                                     data-bs-toggle="tooltip" 
@@ -571,7 +764,7 @@ foreach ($designations as $desig) {
                                             </button>
                                         <?php else: ?>
                                             <button type="button" 
-                                                    class="btn btn-outline-success btn-view-doctors" 
+                                                    class="btn btn-outline-success btn-sm desig-action-btn btn-view-doctors" 
                                                     data-id="<?= $d_id; ?>" 
                                                     data-name="<?= $d_name; ?>" 
                                                     data-bs-toggle="tooltip" 
@@ -582,7 +775,7 @@ foreach ($designations as $desig) {
 
                                         <!-- Editar Especialidade -->
                                         <button type="button" 
-                                                class="btn btn-outline-primary btn-edit-desig" 
+                                                class="btn btn-outline-primary btn-sm desig-action-btn btn-edit-desig" 
                                                 data-id="<?= $d_id; ?>" 
                                                 data-name="<?= $d_name; ?>" 
                                                 data-bs-toggle="tooltip" 
@@ -592,7 +785,7 @@ foreach ($designations as $desig) {
 
                                         <!-- Excluir Especialidade -->
                                         <button type="button" 
-                                                class="btn btn-outline-danger btn-delete-desig" 
+                                                class="btn btn-outline-danger btn-sm desig-action-btn btn-delete-desig" 
                                                 data-id="<?= $d_id; ?>" 
                                                 data-name="<?= $d_name; ?>" 
                                                 data-total-doctors="<?= $tot_docs; ?>"
@@ -616,22 +809,19 @@ foreach ($designations as $desig) {
                 </table>
             </div>
 
-            <!-- Rodapé da Tabela com Paginação e Resumo -->
-            <div class="card-footer bg-body py-2 px-3 border-top d-flex flex-wrap align-items-center justify-content-between gap-2 small text-body-secondary">
-                <div class="d-flex flex-wrap align-items-center gap-2">
-                    <label for="selectPerPageDesig" class="mb-0 text-body-secondary">Exibir:</label>
-                    <select id="selectPerPageDesig" class="form-select form-select-sm bg-body text-body border" style="width: auto; min-width: 78px;">
-                        <option value="10" selected>10</option>
-                        <option value="25">25</option>
-                        <option value="50">50</option>
-                        <option value="0">Todas</option>
-                    </select>
+            <!-- Rodapé da Tabela com Paginação Moderna e Resumo -->
+            <div class="card-footer desig-footer-bar py-3 px-3 px-md-4 d-flex flex-column flex-md-row align-items-center justify-content-between gap-2 small text-body-secondary">
+                <div class="d-flex flex-wrap align-items-center justify-content-center justify-content-md-start gap-2">
                     <span>
-                        Mostrando <span id="contadorInicioFim" class="fw-bold text-body">0</span> de <span id="contadorVisiveis" class="fw-bold text-body"><?= count($designations); ?></span> especialidades
+                        Exibindo <strong id="contadorInicioFim" class="text-body">0</strong> de <strong id="contadorVisiveis" class="text-body"><?= count($designations); ?></strong> especialidades
+                    </span>
+                    <span class="text-body-tertiary d-none d-sm-inline">•</span>
+                    <span id="contadorPaginaAtual" class="badge bg-body-secondary text-body border rounded-pill px-2 py-1 fw-semibold">
+                        Página 1 de 1
                     </span>
                 </div>
                 <nav aria-label="Paginação de Especialidades">
-                    <ul class="pagination pagination-sm mb-0" id="paginacaoEspecialidades"></ul>
+                    <ul class="pagination pagination-sm desig-pagination mb-0" id="paginacaoEspecialidades"></ul>
                 </nav>
             </div>
         </div>
@@ -857,6 +1047,7 @@ foreach ($designations as $desig) {
         };
 
         let html = '';
+        html += createItem('<i class="bi bi-chevron-double-left"></i>', 1, currentPage <= 1, false);
         html += createItem('<i class="bi bi-chevron-left"></i>', currentPage - 1, currentPage <= 1, false);
 
         const delta = 1;
@@ -877,6 +1068,7 @@ foreach ($designations as $desig) {
         });
 
         html += createItem('<i class="bi bi-chevron-right"></i>', currentPage + 1, currentPage >= totalPages, false);
+        html += createItem('<i class="bi bi-chevron-double-right"></i>', totalPages, currentPage >= totalPages, false);
         ul.innerHTML = html;
     }
 
@@ -970,6 +1162,10 @@ foreach ($designations as $desig) {
                 rangeSpan.textContent = `${shownStart}–${shownEnd}`;
             }
         }
+        const pageBadge = document.getElementById('contadorPaginaAtual');
+        if (pageBadge) {
+            pageBadge.textContent = totalFiltered === 0 ? 'Página 0 de 0' : `Página ${currentPage} de ${totalPages}`;
+        }
 
         renderizarPaginacao(totalFiltered, totalPages);
     }
@@ -977,20 +1173,31 @@ foreach ($designations as $desig) {
     // Hook chamado automaticamente pelo pronto-switches.js após alternar status via AJAX
     window.updateSummaryCounters = function () {
         const rows = document.querySelectorAll('#tabelaEspecialidades tbody tr[data-status]');
-        if (!rows.length) return;
         let ativas = 0;
         let inativas = 0;
+        let comMedicos = 0;
+        let semMedicos = 0;
+
         rows.forEach(r => {
             if ((r.getAttribute('data-status') || 'active') === 'active') ativas++;
             else inativas++;
+            if (r.getAttribute('data-has-doctors') === '1') comMedicos++;
+            else semMedicos++;
         });
-        const bTodos = document.getElementById('badgeCountTodos');
-        const bAtivas = document.getElementById('badgeCountAtivas');
-        const bInativas = document.getElementById('badgeCountInativas');
-        if (bTodos) bTodos.textContent = rows.length;
-        if (bAtivas) bAtivas.textContent = ativas;
-        if (bInativas) bInativas.textContent = inativas;
-        aplicarFiltros();
+
+        const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+        setTxt('badgeCountTodos', rows.length);
+        setTxt('badgeCountAtivas', ativas);
+        setTxt('badgeCountInativas', inativas);
+        setTxt('badgeCountComMedicos', comMedicos);
+        setTxt('badgeCountSemMedicos', semMedicos);
+        setTxt('kpiTotalDesig', rows.length);
+        setTxt('kpiAtivasInline', ativas + ' ativas');
+        setTxt('kpiInativasInline', inativas + ' inativas');
+        setTxt('kpiComMedicos', comMedicos);
+        setTxt('kpiSemMedicos', semMedicos);
+
+        aplicarFiltros(false);
     };
 
     let activeModalDesigId = '';
@@ -1178,6 +1385,17 @@ foreach ($designations as $desig) {
                     inputBusca.value = '';
                     aplicarFiltros(true);
                     inputBusca.focus();
+                }
+                return;
+            }
+
+            // Clique nos cards de KPI para filtrar rápido
+            const kpiCard = e.target.closest('.kpi-quick-filter');
+            if (kpiCard) {
+                const targetFilter = kpiCard.getAttribute('data-filter-target');
+                if (targetFilter) {
+                    const pill = document.querySelector(`.btn-filter[data-filter="${targetFilter}"]`);
+                    if (pill) pill.click();
                 }
                 return;
             }
