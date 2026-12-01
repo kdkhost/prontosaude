@@ -5,6 +5,10 @@ require_once('header.php');
 // ENDPOINTS AJAX: Adicionar, Editar, Excluir e Obter Médicos da Especialidade
 // ==============================================================================
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
+    // Limpa qualquer HTML já buffered por header.php antes de emitir JSON puro
+    while (ob_get_level() > 0) {
+        ob_end_clean();
+    }
     header('Content-Type: application/json; charset=utf-8');
     $action = $_POST['action'];
 
@@ -18,9 +22,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
         }
 
         // Verifica duplicidade
-        $stmt_check = $pdo->prepare("SELECT designation_id FROM tbl_designation WHERE LOWER(designation_name) = LOWER(?)");
+        $stmt_check = $pdo->prepare("SELECT designation_id FROM tbl_designation WHERE LOWER(designation_name) = LOWER(?) LIMIT 1");
         $stmt_check->execute([$name]);
-        if ($stmt_check->rowCount() > 0) {
+        if ($stmt_check->fetch()) {
             echo json_encode(['status' => 'error', 'message' => 'Já existe uma especialidade cadastrada com este nome.']);
             exit;
         }
@@ -53,9 +57,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
         }
 
         // Verifica duplicidade com outras especialidades
-        $stmt_check = $pdo->prepare("SELECT designation_id FROM tbl_designation WHERE LOWER(designation_name) = LOWER(?) AND designation_id != ?");
+        $stmt_check = $pdo->prepare("SELECT designation_id FROM tbl_designation WHERE LOWER(designation_name) = LOWER(?) AND designation_id != ? LIMIT 1");
         $stmt_check->execute([$name, $id]);
-        if ($stmt_check->rowCount() > 0) {
+        if ($stmt_check->fetch()) {
             echo json_encode(['status' => 'error', 'message' => 'Já existe outra especialidade com este nome.']);
             exit;
         }
@@ -350,7 +354,7 @@ foreach ($designations as $desig) {
 
             <!-- Tabela de Especialidades -->
             <div class="card-body table-responsive p-0">
-                <table id="tabelaEspecialidades" class="table table-hover table-designation align-middle mb-0 w-100">
+                <table id="tabelaEspecialidades" class="table table-hover table-designation align-middle mb-0 w-100 no-datatable">
                     <thead class="bg-body-tertiary text-body-secondary small text-uppercase">
                         <tr>
                             <th width="60" class="text-center py-3">#</th>
@@ -383,7 +387,7 @@ foreach ($designations as $desig) {
                         ?>
                             <tr id="tr-desig-<?= $d_id; ?>" 
                                 data-id="<?= $d_id; ?>" 
-                                data-name="<?= strtolower($d_name); ?>"
+                                data-name="<?= htmlspecialchars(mb_strtolower($row['designation_name'], 'UTF-8'), ENT_QUOTES, 'UTF-8'); ?>"
                                 data-has-doctors="<?= $has_docs ? '1' : '0'; ?>">
                                 
                                 <!-- Número Sequencial -->
@@ -496,7 +500,7 @@ foreach ($designations as $desig) {
                 </h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
             </div>
-            <form id="formAddDesignation" novalidate>
+            <form id="formAddDesignation" data-ajax="true" data-no-spa="true" class="no-spa" novalidate>
                 <div class="modal-body p-4">
                     <div class="mb-3">
                         <label for="add_designation_name" class="form-label fw-bold text-body">
@@ -544,7 +548,7 @@ foreach ($designations as $desig) {
                 </h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
             </div>
-            <form id="formEditDesignation" novalidate>
+            <form id="formEditDesignation" data-ajax="true" data-no-spa="true" class="no-spa" novalidate>
                 <input type="hidden" id="edit_designation_id" name="designation_id" value="">
                 <div class="modal-body p-4">
                     <div class="mb-3">
@@ -605,7 +609,7 @@ foreach ($designations as $desig) {
                 </div>
                 <div id="modalDoctorsList" class="d-none">
                     <div class="table-responsive">
-                        <table class="table table-hover align-middle mb-0">
+                        <table class="table table-hover align-middle mb-0 no-datatable">
                             <thead class="bg-body-tertiary text-body-secondary small text-uppercase">
                                 <tr>
                                     <th width="60">Foto</th>
@@ -639,20 +643,32 @@ foreach ($designations as $desig) {
 </div>
 
 <!-- ==============================================================================
-     SCRIPTS JAVASCRIPT: Filtros em Tempo Real, AJAX & SweetAlert2
+     SCRIPTS JAVASCRIPT: Filtros em Tempo Real, AJAX & SweetAlert2 (Compatível com SPA e Reload)
      ============================================================================== -->
 <script>
-document.addEventListener('DOMContentLoaded', function () {
-
-    // 1. Filtro de Busca Instantânea por Texto
-    const inputBusca = document.getElementById('filtroBuscaEspecialidade');
-    const btnLimpar  = document.getElementById('btnLimparBusca');
-    const tabelaRows = document.querySelectorAll('#tabelaEspecialidades tbody tr[data-name]');
-    const countSpan  = document.getElementById('contadorVisiveis');
-
+(function () {
     let currentFilterType = 'todos';
 
+    function escapeHtml(str) {
+        return String(str || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function getModalInstance(el) {
+        if (!el || typeof bootstrap === 'undefined' || !bootstrap.Modal) return null;
+        return bootstrap.Modal.getOrCreateInstance(el);
+    }
+
     function aplicarFiltros() {
+        const inputBusca = document.getElementById('filtroBuscaEspecialidade');
+        const btnLimpar  = document.getElementById('btnLimparBusca');
+        const tabelaRows = document.querySelectorAll('#tabelaEspecialidades tbody tr[data-name]');
+        const countSpan  = document.getElementById('contadorVisiveis');
+
         const termo = inputBusca ? inputBusca.value.trim().toLowerCase() : '';
         let visiveis = 0;
 
@@ -665,11 +681,11 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         tabelaRows.forEach(row => {
-            const nomeRow = row.getAttribute('data-name') || '';
+            const nomeRow = (row.getAttribute('data-name') || '').toLowerCase();
             const hasDocs = row.getAttribute('data-has-doctors') === '1';
 
-            let matchTexto = (termo === '' || nomeRow.includes(termo));
-            let matchTipo  = true;
+            const matchTexto = (termo === '' || nomeRow.includes(termo));
+            let matchTipo    = true;
 
             if (currentFilterType === 'com-medicos') {
                 matchTipo = hasDocs;
@@ -688,92 +704,340 @@ document.addEventListener('DOMContentLoaded', function () {
         if (countSpan) countSpan.textContent = visiveis;
     }
 
-    if (inputBusca) {
-        inputBusca.addEventListener('input', aplicarFiltros);
-    }
+    function abrirModalMedicos(id, name) {
+        const modalViewDocsEl = document.getElementById('modalViewDoctors');
+        const modalTitleSub   = document.getElementById('modalViewDoctorsSub');
+        const loadingDocsEl   = document.getElementById('modalDoctorsLoading');
+        const listDocsEl      = document.getElementById('modalDoctorsList');
+        const emptyDocsEl     = document.getElementById('modalDoctorsEmpty');
+        const tbodyDocs       = document.getElementById('modalDoctorsTableBody');
 
-    if (btnLimpar) {
-        btnLimpar.addEventListener('click', function () {
-            inputBusca.value = '';
-            aplicarFiltros();
-            inputBusca.focus();
+        if (!modalViewDocsEl) return;
+        if (modalTitleSub) modalTitleSub.textContent = `Especialidade: ${name}`;
+
+        if (loadingDocsEl) loadingDocsEl.classList.remove('d-none');
+        if (listDocsEl) listDocsEl.classList.add('d-none');
+        if (emptyDocsEl) {
+            emptyDocsEl.classList.add('d-none');
+            emptyDocsEl.innerHTML = '<i class="bi bi-people fs-1 d-block mb-1 text-body-tertiary"></i><p class="small mb-0">Nenhum médico vinculado a esta especialidade no momento.</p>';
+        }
+        if (tbodyDocs) tbodyDocs.innerHTML = '';
+
+        const bsModal = getModalInstance(modalViewDocsEl);
+        if (bsModal) bsModal.show();
+
+        const formData = new FormData();
+        formData.append('action', 'get_doctors');
+        formData.append('id', id);
+
+        fetch('designation.php', {
+            method: 'POST',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' },
+            body: formData
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (loadingDocsEl) loadingDocsEl.classList.add('d-none');
+
+            if (data.status === 'success' && data.doctors && data.doctors.length > 0) {
+                let htmlRows = '';
+                data.doctors.forEach(doc => {
+                    const isAtivo = (doc.status === 'Active');
+                    const statusBadge = isAtivo
+                        ? '<span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill small">Ativo</span>'
+                        : '<span class="badge bg-secondary-subtle text-body border rounded-pill small">Inativo</span>';
+
+                    htmlRows += `
+                        <tr>
+                            <td>
+                                <img src="${doc.photo}" alt="${doc.name}" class="doctor-avatar-sm border shadow-2xs">
+                            </td>
+                            <td>
+                                <div class="fw-bold text-body">${doc.name}</div>
+                                <small class="text-body-secondary">${doc.phone || 'Sem telefone'}</small>
+                            </td>
+                            <td>
+                                <span class="badge bg-body-tertiary text-body border font-monospace">${doc.registro}</span>
+                            </td>
+                            <td class="text-center">
+                                ${statusBadge}
+                            </td>
+                            <td class="text-center">
+                                <a href="doctor-edit.php?id=${doc.id}" class="btn btn-outline-primary btn-sm rounded-pill px-2 py-1" title="Editar médico">
+                                    <i class="bi bi-pencil-square me-1"></i>Editar
+                                </a>
+                            </td>
+                        </tr>
+                    `;
+                });
+
+                if (tbodyDocs) tbodyDocs.innerHTML = htmlRows;
+                if (listDocsEl) listDocsEl.classList.remove('d-none');
+            } else {
+                if (emptyDocsEl) emptyDocsEl.classList.remove('d-none');
+            }
+        })
+        .catch(err => {
+            console.error(err);
+            if (loadingDocsEl) loadingDocsEl.classList.add('d-none');
+            if (emptyDocsEl) {
+                emptyDocsEl.innerHTML = '<p class="text-danger small mb-0">Erro ao carregar os médicos da especialidade.</p>';
+                emptyDocsEl.classList.remove('d-none');
+            }
         });
     }
 
-    // 2. Filtro Rápido por Botões (Todos, Com Médicos, Sem Médicos)
-    const filterButtons = document.querySelectorAll('.btn-filter');
-    filterButtons.forEach(btn => {
-        btn.addEventListener('click', function () {
-            filterButtons.forEach(b => b.classList.remove('active'));
-            this.classList.add('active');
-            currentFilterType = this.getAttribute('data-filter') || 'todos';
-            aplicarFiltros();
+    function initDesignationPage() {
+        currentFilterType = 'todos';
+        aplicarFiltros();
+    }
+
+    // Registra delegação global apenas uma vez (evita duplicação em navegações SPA)
+    if (!window.__psDesignationBound) {
+        window.__psDesignationBound = true;
+
+        // Filtro por texto
+        document.addEventListener('input', function (e) {
+            if (e.target && e.target.id === 'filtroBuscaEspecialidade') {
+                aplicarFiltros();
+            }
         });
-    });
 
-    // 3. Adicionar Nova Especialidade (AJAX)
-    const formAdd = document.getElementById('formAddDesignation');
-    const modalAddEl = document.getElementById('modalAddDesignation');
-    const btnSalvarNovo = document.getElementById('btnSalvarNovaDesig');
+        // Cliques em filtros, limpar busca, ver médicos, editar e excluir
+        document.addEventListener('click', function (e) {
+            const tabela = document.getElementById('tabelaEspecialidades');
+            if (!tabela) return;
 
-    if (formAdd) {
-        formAdd.addEventListener('submit', function (e) {
-            e.preventDefault();
-
-            const inputName = document.getElementById('add_designation_name');
-            const nome = inputName ? inputName.value.trim() : '';
-
-            if (!nome) {
-                if (typeof Swal !== 'undefined') {
-                    Swal.fire({
-                        icon: 'warning',
-                        title: 'Atenção',
-                        text: 'Informe o nome da especialidade médica.',
-                        confirmButtonColor: '#0a6b74'
-                    });
+            // Limpar pesquisa
+            const btnLimpar = e.target.closest('#btnLimparBusca');
+            if (btnLimpar) {
+                e.preventDefault();
+                const inputBusca = document.getElementById('filtroBuscaEspecialidade');
+                if (inputBusca) {
+                    inputBusca.value = '';
+                    aplicarFiltros();
+                    inputBusca.focus();
                 }
-                if (inputName) inputName.focus();
                 return;
             }
 
-            const btnOriginal = btnSalvarNovo.innerHTML;
-            btnSalvarNovo.disabled = true;
-            btnSalvarNovo.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Salvando...';
+            // Filtros rápidos (Todas / Com Médicos / Sem Médicos)
+            const filterBtn = e.target.closest('.btn-filter');
+            if (filterBtn) {
+                e.preventDefault();
+                document.querySelectorAll('.btn-filter').forEach(b => b.classList.remove('active'));
+                filterBtn.classList.add('active');
+                currentFilterType = filterBtn.getAttribute('data-filter') || 'todos';
+                aplicarFiltros();
+                return;
+            }
 
-            const formData = new FormData();
-            formData.append('action', 'add_designation');
-            formData.append('designation_name', nome);
+            // Ver médicos vinculados (botão pill ou ícone de olho)
+            const btnView = e.target.closest('.btn-view-doctors');
+            if (btnView) {
+                e.preventDefault();
+                const id = btnView.getAttribute('data-id');
+                const name = btnView.getAttribute('data-name') || '';
+                abrirModalMedicos(id, name);
+                return;
+            }
 
-            fetch('designation.php', {
-                method: 'POST',
-                headers: { 'X-Requested-With': 'XMLHttpRequest' },
-                body: formData
-            })
-            .then(res => res.json())
-            .then(data => {
-                btnSalvarNovo.disabled = false;
-                btnSalvarNovo.innerHTML = btnOriginal;
+            // Editar especialidade
+            const btnEdit = e.target.closest('.btn-edit-desig');
+            if (btnEdit) {
+                e.preventDefault();
+                const id = btnEdit.getAttribute('data-id');
+                const name = btnEdit.getAttribute('data-name') || '';
+                const modalEditEl = document.getElementById('modalEditDesignation');
+                const inputEditId = document.getElementById('edit_designation_id');
+                const inputEditNm = document.getElementById('edit_designation_name');
 
-                if (data.status === 'success') {
-                    const bsModal = bootstrap.Modal.getInstance(modalAddEl);
-                    if (bsModal) bsModal.hide();
-                    formAdd.reset();
+                if (inputEditId && inputEditNm && modalEditEl) {
+                    inputEditId.value = id;
+                    inputEditNm.value = name;
+                    const bsModal = getModalInstance(modalEditEl);
+                    if (bsModal) bsModal.show();
+                    setTimeout(() => inputEditNm.focus(), 350);
+                }
+                return;
+            }
 
+            // Excluir especialidade
+            const btnDel = e.target.closest('.btn-delete-desig');
+            if (btnDel) {
+                e.preventDefault();
+                const id = btnDel.getAttribute('data-id');
+                const name = btnDel.getAttribute('data-name') || '';
+                const totalDocs = parseInt(btnDel.getAttribute('data-total-doctors') || '0', 10);
+
+                if (totalDocs > 0) {
                     if (typeof Swal !== 'undefined') {
                         Swal.fire({
-                            icon: 'success',
-                            title: 'Especialidade Adicionada!',
-                            text: data.message,
-                            timer: 1500,
-                            showConfirmButton: false
-                        }).then(() => {
-                            window.location.reload();
+                            icon: 'warning',
+                            title: 'Exclusão Bloqueada',
+                            html: `A especialidade <strong>"${escapeHtml(name)}"</strong> possui <strong>${totalDocs} médico(s) vinculado(s)</strong>.<br><br>Para manter a integridade dos dados, altere a especialidade desses médicos antes de excluir.`,
+                            confirmButtonText: '<i class="bi bi-people me-1"></i> Ver Médicos Vinculados',
+                            showCancelButton: true,
+                            cancelButtonText: 'Entendi, fechar',
+                            confirmButtonColor: '#0a6b74',
+                            cancelButtonColor: '#6c757d'
+                        }).then((result) => {
+                            if (result.isConfirmed) {
+                                abrirModalMedicos(id, name);
+                            }
                         });
-                    } else {
-                        window.location.reload();
                     }
-                } else {
+                    return;
+                }
+
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({
+                        icon: 'question',
+                        title: 'Excluir Especialidade?',
+                        html: `Tem certeza de que deseja remover a especialidade <strong>"${escapeHtml(name)}"</strong>?<br><small class="text-body-secondary">Esta ação não poderá ser revertida.</small>`,
+                        showCancelButton: true,
+                        confirmButtonText: '<i class="bi bi-trash3 me-1"></i> Sim, Excluir',
+                        cancelButtonText: 'Cancelar',
+                        confirmButtonColor: '#dc3545',
+                        cancelButtonColor: '#6c757d',
+                        reverseButtons: true
+                    }).then((result) => {
+                        if (result.isConfirmed) {
+                            const formData = new FormData();
+                            formData.append('action', 'delete_designation');
+                            formData.append('id', id);
+
+                            fetch('designation.php', {
+                                method: 'POST',
+                                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                                body: formData
+                            })
+                            .then(res => res.json())
+                            .then(data => {
+                                if (data.status === 'success') {
+                                    const tr = document.getElementById('tr-desig-' + id);
+                                    if (tr) {
+                                        tr.style.transition = 'all 0.35s ease';
+                                        tr.style.opacity = '0';
+                                        tr.style.transform = 'translateX(20px)';
+                                        setTimeout(() => {
+                                            tr.remove();
+                                            aplicarFiltros();
+                                        }, 350);
+                                    }
+
+                                    if (typeof toastr !== 'undefined') {
+                                        toastr.success(data.message, 'Excluído com Sucesso');
+                                    } else {
+                                        Swal.fire({
+                                            icon: 'success',
+                                            title: 'Excluída!',
+                                            text: data.message,
+                                            timer: 1400,
+                                            showConfirmButton: false
+                                        });
+                                    }
+                                } else if (data.status === 'has_dependencies') {
+                                    Swal.fire({
+                                        icon: 'warning',
+                                        title: 'Atenção',
+                                        html: data.message,
+                                        confirmButtonColor: '#0a6b74'
+                                    });
+                                } else {
+                                    Swal.fire({
+                                        icon: 'error',
+                                        title: 'Erro ao Excluir',
+                                        text: data.message || 'Não foi possível excluir a especialidade.',
+                                        confirmButtonColor: '#0a6b74'
+                                    });
+                                }
+                            })
+                            .catch(err => {
+                                console.error(err);
+                                Swal.fire({
+                                    icon: 'error',
+                                    title: 'Falha de Comunicação',
+                                    text: 'Erro ao se comunicar com o servidor.',
+                                    confirmButtonColor: '#0a6b74'
+                                });
+                            });
+                        }
+                    });
+                }
+            }
+        });
+
+        // Submissão AJAX dos formulários Adicionar / Editar
+        document.addEventListener('submit', function (e) {
+            const form = e.target;
+            if (!form) return;
+
+            if (form.id === 'formAddDesignation') {
+                e.preventDefault();
+                e.stopPropagation();
+
+                const modalAddEl  = document.getElementById('modalAddDesignation');
+                const btnSalvar   = document.getElementById('btnSalvarNovaDesig');
+                const inputName   = document.getElementById('add_designation_name');
+                const nome        = inputName ? inputName.value.trim() : '';
+
+                if (!nome) {
                     if (typeof Swal !== 'undefined') {
+                        Swal.fire({
+                            icon: 'warning',
+                            title: 'Atenção',
+                            text: 'Informe o nome da especialidade médica.',
+                            confirmButtonColor: '#0a6b74'
+                        });
+                    }
+                    if (inputName) inputName.focus();
+                    return;
+                }
+
+                const btnOriginal = btnSalvar.innerHTML;
+                btnSalvar.disabled = true;
+                btnSalvar.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Salvando...';
+
+                const formData = new FormData();
+                formData.append('action', 'add_designation');
+                formData.append('designation_name', nome);
+
+                fetch('designation.php', {
+                    method: 'POST',
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                    body: formData
+                })
+                .then(res => res.json())
+                .then(data => {
+                    btnSalvar.disabled = false;
+                    btnSalvar.innerHTML = btnOriginal;
+
+                    if (data.status === 'success') {
+                        const bsModal = getModalInstance(modalAddEl);
+                        if (bsModal) bsModal.hide();
+                        form.reset();
+
+                        const recarregar = () => {
+                            if (typeof window.loadPageSPA === 'function') {
+                                window.loadPageSPA('designation.php', false);
+                            } else {
+                                window.location.reload();
+                            }
+                        };
+
+                        if (typeof Swal !== 'undefined') {
+                            Swal.fire({
+                                icon: 'success',
+                                title: 'Especialidade Adicionada!',
+                                text: data.message,
+                                timer: 1400,
+                                showConfirmButton: false
+                            }).then(recarregar);
+                        } else {
+                            recarregar();
+                        }
+                    } else if (typeof Swal !== 'undefined') {
                         Swal.fire({
                             icon: 'error',
                             title: 'Não foi possível salvar',
@@ -781,114 +1045,91 @@ document.addEventListener('DOMContentLoaded', function () {
                             confirmButtonColor: '#0a6b74'
                         });
                     }
-                }
-            })
-            .catch(err => {
-                console.error(err);
-                btnSalvarNovo.disabled = false;
-                btnSalvarNovo.innerHTML = btnOriginal;
-                if (typeof Swal !== 'undefined') {
-                    Swal.fire({
-                        icon: 'error',
-                        title: 'Falha de Comunicação',
-                        text: 'Erro ao se comunicar com o servidor. Tente novamente.',
-                        confirmButtonColor: '#0a6b74'
-                    });
-                }
-            });
-        });
-    }
-
-    // 4. Editar Especialidade (Modal & AJAX)
-    const modalEditEl = document.getElementById('modalEditDesignation');
-    const formEdit    = document.getElementById('formEditDesignation');
-    const inputEditId = document.getElementById('edit_designation_id');
-    const inputEditNm = document.getElementById('edit_designation_name');
-    const btnSalvarEdit = document.getElementById('btnSalvarEditDesig');
-
-    document.querySelectorAll('.btn-edit-desig').forEach(btn => {
-        btn.addEventListener('click', function () {
-            const id = this.getAttribute('data-id');
-            const name = this.getAttribute('data-name');
-
-            if (inputEditId && inputEditNm) {
-                inputEditId.value = id;
-                inputEditNm.value = name;
-
-                const bsModal = new bootstrap.Modal(modalEditEl);
-                bsModal.show();
-                setTimeout(() => inputEditNm.focus(), 350);
-            }
-        });
-    });
-
-    if (formEdit) {
-        formEdit.addEventListener('submit', function (e) {
-            e.preventDefault();
-
-            const id   = inputEditId.value;
-            const nome = inputEditNm.value.trim();
-
-            if (!nome) {
-                if (typeof Swal !== 'undefined') {
-                    Swal.fire({
-                        icon: 'warning',
-                        title: 'Atenção',
-                        text: 'O nome da especialidade não pode ficar vazio.',
-                        confirmButtonColor: '#0a6b74'
-                    });
-                }
-                inputEditNm.focus();
+                })
+                .catch(err => {
+                    console.error(err);
+                    btnSalvar.disabled = false;
+                    btnSalvar.innerHTML = btnOriginal;
+                    if (typeof Swal !== 'undefined') {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Falha de Comunicação',
+                            text: 'Erro ao se comunicar com o servidor. Tente novamente.',
+                            confirmButtonColor: '#0a6b74'
+                        });
+                    }
+                });
                 return;
             }
 
-            const btnOriginal = btnSalvarEdit.innerHTML;
-            btnSalvarEdit.disabled = true;
-            btnSalvarEdit.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Atualizando...';
+            if (form.id === 'formEditDesignation') {
+                e.preventDefault();
+                e.stopPropagation();
 
-            const formData = new FormData();
-            formData.append('action', 'edit_designation');
-            formData.append('designation_id', id);
-            formData.append('designation_name', nome);
+                const modalEditEl  = document.getElementById('modalEditDesignation');
+                const inputEditId  = document.getElementById('edit_designation_id');
+                const inputEditNm  = document.getElementById('edit_designation_name');
+                const btnSalvarEd  = document.getElementById('btnSalvarEditDesig');
 
-            fetch('designation.php', {
-                method: 'POST',
-                headers: { 'X-Requested-With': 'XMLHttpRequest' },
-                body: formData
-            })
-            .then(res => res.json())
-            .then(data => {
-                btnSalvarEdit.disabled = false;
-                btnSalvarEdit.innerHTML = btnOriginal;
+                const id   = inputEditId ? inputEditId.value : '';
+                const nome = inputEditNm ? inputEditNm.value.trim() : '';
 
-                if (data.status === 'success') {
-                    const bsModal = bootstrap.Modal.getInstance(modalEditEl);
-                    if (bsModal) bsModal.hide();
-
-                    // Atualiza o texto na linha da tabela dinamicamente
-                    const tr = document.getElementById('tr-desig-' + id);
-                    if (tr) {
-                        const nameSpan = tr.querySelector('.desig-name-text');
-                        if (nameSpan) nameSpan.textContent = nome;
-                        tr.setAttribute('data-name', nome.toLowerCase());
-
-                        // Atualiza atributos dos botões dessa linha
-                        tr.querySelectorAll('[data-name]').forEach(el => el.setAttribute('data-name', nome));
-                    }
-
-                    if (typeof toastr !== 'undefined') {
-                        toastr.success(data.message, 'Atualizado com Sucesso');
-                    } else if (typeof Swal !== 'undefined') {
+                if (!nome) {
+                    if (typeof Swal !== 'undefined') {
                         Swal.fire({
-                            icon: 'success',
-                            title: 'Atualizado!',
-                            text: data.message,
-                            timer: 1200,
-                            showConfirmButton: false
+                            icon: 'warning',
+                            title: 'Atenção',
+                            text: 'O nome da especialidade não pode ficar vazio.',
+                            confirmButtonColor: '#0a6b74'
                         });
                     }
-                } else {
-                    if (typeof Swal !== 'undefined') {
+                    if (inputEditNm) inputEditNm.focus();
+                    return;
+                }
+
+                const btnOriginal = btnSalvarEd.innerHTML;
+                btnSalvarEd.disabled = true;
+                btnSalvarEd.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Atualizando...';
+
+                const formData = new FormData();
+                formData.append('action', 'edit_designation');
+                formData.append('designation_id', id);
+                formData.append('designation_name', nome);
+
+                fetch('designation.php', {
+                    method: 'POST',
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                    body: formData
+                })
+                .then(res => res.json())
+                .then(data => {
+                    btnSalvarEd.disabled = false;
+                    btnSalvarEd.innerHTML = btnOriginal;
+
+                    if (data.status === 'success') {
+                        const bsModal = getModalInstance(modalEditEl);
+                        if (bsModal) bsModal.hide();
+
+                        const tr = document.getElementById('tr-desig-' + id);
+                        if (tr) {
+                            const nameSpan = tr.querySelector('.desig-name-text');
+                            if (nameSpan) nameSpan.textContent = nome;
+                            tr.setAttribute('data-name', nome.toLowerCase());
+                            tr.querySelectorAll('[data-name]').forEach(el => el.setAttribute('data-name', nome));
+                        }
+
+                        if (typeof toastr !== 'undefined') {
+                            toastr.success(data.message, 'Atualizado com Sucesso');
+                        } else if (typeof Swal !== 'undefined') {
+                            Swal.fire({
+                                icon: 'success',
+                                title: 'Atualizado!',
+                                text: data.message,
+                                timer: 1200,
+                                showConfirmButton: false
+                            });
+                        }
+                    } else if (typeof Swal !== 'undefined') {
                         Swal.fire({
                             icon: 'error',
                             title: 'Erro ao Atualizar',
@@ -896,233 +1137,30 @@ document.addEventListener('DOMContentLoaded', function () {
                             confirmButtonColor: '#0a6b74'
                         });
                     }
-                }
-            })
-            .catch(err => {
-                console.error(err);
-                btnSalvarEdit.disabled = false;
-                btnSalvarEdit.innerHTML = btnOriginal;
-                if (typeof Swal !== 'undefined') {
-                    Swal.fire({
-                        icon: 'error',
-                        title: 'Falha de Comunicação',
-                        text: 'Ocorreu um erro ao enviar os dados. Tente novamente.',
-                        confirmButtonColor: '#0a6b74'
-                    });
-                }
-            });
-        });
-    }
-
-    // 5. Excluir Especialidade Segura com SweetAlert2
-    document.querySelectorAll('.btn-delete-desig').forEach(btn => {
-        btn.addEventListener('click', function () {
-            const id = this.getAttribute('data-id');
-            const name = this.getAttribute('data-name');
-            const totalDocs = parseInt(this.getAttribute('data-total-doctors') || '0', 10);
-
-            // Bloqueio Preventivo no Frontend caso haja médicos vinculados
-            if (totalDocs > 0) {
-                if (typeof Swal !== 'undefined') {
-                    Swal.fire({
-                        icon: 'warning',
-                        title: 'Exclusão Bloqueada',
-                        html: `A especialidade <strong>"${name}"</strong> possui <strong>${totalDocs} médico(s) vinculado(s)</strong>.<br><br>Para manter a integridade dos dados, altere a especialidade desses médicos antes de excluir.`,
-                        confirmButtonText: '<i class="bi bi-people me-1"></i> Ver Médicos Vinculados',
-                        showCancelButton: true,
-                        cancelButtonText: 'Entendi, fechar',
-                        confirmButtonColor: '#0a6b74',
-                        cancelButtonColor: '#6c757d'
-                    }).then((result) => {
-                        if (result.isConfirmed) {
-                            // Abre modal de médicos desta especialidade
-                            const btnView = document.querySelector(`.btn-view-doctors[data-id="${id}"]`);
-                            if (btnView) btnView.click();
-                        }
-                    });
-                }
-                return;
-            }
-
-            // Confirmação de Exclusão Segura
-            if (typeof Swal !== 'undefined') {
-                Swal.fire({
-                    icon: 'question',
-                    title: 'Excluir Especialidade?',
-                    html: `Tem certeza de que deseja remover a especialidade <strong>"${name}"</strong>?<br><small class="text-body-secondary">Esta ação não poderá ser revertida.</small>`,
-                    showCancelButton: true,
-                    confirmButtonText: '<i class="bi bi-trash3 me-1"></i> Sim, Excluir',
-                    cancelButtonText: 'Cancelar',
-                    confirmButtonColor: '#dc3545',
-                    cancelButtonColor: '#6c757d',
-                    reverseButtons: true
-                }).then((result) => {
-                    if (result.isConfirmed) {
-                        const formData = new FormData();
-                        formData.append('action', 'delete_designation');
-                        formData.append('id', id);
-
-                        fetch('designation.php', {
-                            method: 'POST',
-                            headers: { 'X-Requested-With': 'XMLHttpRequest' },
-                            body: formData
-                        })
-                        .then(res => res.json())
-                        .then(data => {
-                            if (data.status === 'success') {
-                                const tr = document.getElementById('tr-desig-' + id);
-                                if (tr) {
-                                    tr.style.transition = 'all 0.35s ease';
-                                    tr.style.opacity = '0';
-                                    tr.style.transform = 'translateX(20px)';
-                                    setTimeout(() => {
-                                        tr.remove();
-                                        aplicarFiltros();
-                                    }, 350);
-                                }
-
-                                if (typeof toastr !== 'undefined') {
-                                    toastr.success(data.message, 'Excluído com Sucesso');
-                                } else {
-                                    Swal.fire({
-                                        icon: 'success',
-                                        title: 'Excluída!',
-                                        text: data.message,
-                                        timer: 1400,
-                                        showConfirmButton: false
-                                    });
-                                }
-                            } else if (data.status === 'has_dependencies') {
-                                Swal.fire({
-                                    icon: 'warning',
-                                    title: 'Atenção',
-                                    html: data.message,
-                                    confirmButtonColor: '#0a6b74'
-                                });
-                            } else {
-                                Swal.fire({
-                                    icon: 'error',
-                                    title: 'Erro ao Excluir',
-                                    text: data.message || 'Não foi possível excluir a especialidade.',
-                                    confirmButtonColor: '#0a6b74'
-                                });
-                            }
-                        })
-                        .catch(err => {
-                            console.error(err);
-                            Swal.fire({
-                                icon: 'error',
-                                title: 'Falha de Comunicação',
-                                text: 'Erro ao se comunicar com o servidor.',
-                                confirmButtonColor: '#0a6b74'
-                            });
+                })
+                .catch(err => {
+                    console.error(err);
+                    btnSalvarEd.disabled = false;
+                    btnSalvarEd.innerHTML = btnOriginal;
+                    if (typeof Swal !== 'undefined') {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Falha de Comunicação',
+                            text: 'Ocorreu um erro ao enviar os dados. Tente novamente.',
+                            confirmButtonColor: '#0a6b74'
                         });
                     }
                 });
             }
         });
-    });
-
-    // 6. Visualizar Médicos da Especialidade (Modal Dinâmico)
-    const modalViewDocsEl = document.getElementById('modalViewDoctors');
-    const modalTitleSub   = document.getElementById('modalViewDoctorsSub');
-    const loadingDocsEl   = document.getElementById('modalDoctorsLoading');
-    const listDocsEl      = document.getElementById('modalDoctorsList');
-    const emptyDocsEl     = document.getElementById('modalDoctorsEmpty');
-    const tbodyDocs       = document.getElementById('modalDoctorsTableBody');
-
-    document.querySelectorAll('.btn-view-doctors').forEach(btn => {
-        btn.addEventListener('click', function () {
-            const id = this.getAttribute('data-id');
-            const name = this.getAttribute('data-name');
-
-            if (modalTitleSub) modalTitleSub.textContent = `Especialidade: ${name}`;
-
-            if (loadingDocsEl) loadingDocsEl.classList.remove('d-none');
-            if (listDocsEl) listDocsEl.classList.add('d-none');
-            if (emptyDocsEl) emptyDocsEl.classList.add('d-none');
-            if (tbodyDocs) tbodyDocs.innerHTML = '';
-
-            const bsModal = new bootstrap.Modal(modalViewDocsEl);
-            bsModal.show();
-
-            const formData = new FormData();
-            formData.append('action', 'get_doctors');
-            formData.append('id', id);
-
-            fetch('designation.php', {
-                method: 'POST',
-                headers: { 'X-Requested-With': 'XMLHttpRequest' },
-                body: formData
-            })
-            .then(res => res.json())
-            .then(data => {
-                if (loadingDocsEl) loadingDocsEl.classList.add('d-none');
-
-                if (data.status === 'success' && data.doctors && data.doctors.length > 0) {
-                    let htmlRows = '';
-                    data.doctors.forEach(doc => {
-                        const isAtivo = (doc.status === 'Active');
-                        const statusBadge = isAtivo 
-                            ? '<span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill small">Ativo</span>'
-                            : '<span class="badge bg-secondary-subtle text-body border rounded-pill small">Inativo</span>';
-
-                        htmlRows += `
-                            <tr>
-                                <td>
-                                    <img src="${doc.photo}" alt="${doc.name}" class="doctor-avatar-sm border shadow-2xs">
-                                </td>
-                                <td>
-                                    <div class="fw-bold text-body">${doc.name}</div>
-                                    <small class="text-body-secondary">${doc.phone || 'Sem telefone'}</small>
-                                </td>
-                                <td>
-                                    <span class="badge bg-body-tertiary text-body border font-monospace">${doc.registro}</span>
-                                </td>
-                                <td class="text-center">
-                                    ${statusBadge}
-                                </td>
-                                <td class="text-center">
-                                    <a href="doctor-edit.php?id=${doc.id}" class="btn btn-outline-primary btn-sm rounded-pill px-2 py-1" title="Editar médico">
-                                        <i class="bi bi-pencil-square me-1"></i>Editar
-                                    </a>
-                                </td>
-                            </tr>
-                        `;
-                    });
-
-                    if (tbodyDocs) tbodyDocs.innerHTML = htmlRows;
-                    if (listDocsEl) listDocsEl.classList.remove('d-none');
-                } else {
-                    if (emptyDocsEl) emptyDocsEl.classList.remove('d-none');
-                }
-            })
-            .catch(err => {
-                console.error(err);
-                if (loadingDocsEl) loadingDocsEl.classList.add('d-none');
-                if (emptyDocsEl) {
-                    emptyDocsEl.innerHTML = '<p class="text-danger small">Erro ao carregar os médicos da especialidade.</p>';
-                    emptyDocsEl.classList.remove('d-none');
-                }
-            });
-        });
-    });
-
-    // 7. Tooltips com Auto-Hide
-    if (typeof bootstrap !== 'undefined' && bootstrap.Tooltip) {
-        document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(el => {
-            new bootstrap.Tooltip(el, { trigger: 'hover', boundary: 'window' });
-            el.addEventListener('mouseleave', () => {
-                const tip = bootstrap.Tooltip.getInstance(el);
-                if (tip) tip.hide();
-            });
-            el.addEventListener('click', () => {
-                const tip = bootstrap.Tooltip.getInstance(el);
-                if (tip) tip.hide();
-            });
-        });
     }
-});
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initDesignationPage);
+    } else {
+        initDesignationPage();
+    }
+})();
 </script>
 
 <?php require_once('footer.php'); ?>
