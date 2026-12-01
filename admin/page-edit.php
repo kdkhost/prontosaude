@@ -1,151 +1,186 @@
 <?php 
 require_once('header.php'); 
 
+$is_ajax = (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest') || isset($_POST['is_ajax']);
+
 // 1. Validação de ID da Página
-if(!isset($_REQUEST['id']) || !is_numeric($_REQUEST['id'])) {
-	header('location: page.php');
+if (!isset($_REQUEST['id']) || !is_numeric($_REQUEST['id'])) {
+	while (ob_get_level() > 0) { ob_end_clean(); }
+	if ($is_ajax) {
+		header('Content-Type: application/json; charset=utf-8');
+		echo json_encode(['status' => 'error', 'message' => 'Identificador de página inválido.']);
+		exit;
+	}
+	header('Location: page.php');
 	exit;
 }
 
 $page_id = (int) $_REQUEST['id'];
 
-$statement = $pdo->prepare("SELECT * FROM tbl_page WHERE page_id=?");
+$statement = $pdo->prepare("SELECT * FROM tbl_page WHERE page_id = ? LIMIT 1");
 $statement->execute([$page_id]);
 $current_page = $statement->fetch(PDO::FETCH_ASSOC);
 
 if (!$current_page) {
-	header('location: page.php');
+	while (ob_get_level() > 0) { ob_end_clean(); }
+	if ($is_ajax) {
+		header('Content-Type: application/json; charset=utf-8');
+		echo json_encode(['status' => 'error', 'message' => 'Página não encontrada.']);
+		exit;
+	}
+	header('Location: page.php');
 	exit;
 }
 
 // 2. Processamento do Formulário (Suporte Híbrido: AJAX ou POST tradicional)
-$is_ajax = (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest') || isset($_POST['is_ajax']);
-
-if (isset($_POST['form1']) || $is_ajax) {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['form1']) || $is_ajax)) {
 	$valid = 1;
 	$error_msg_list = [];
 
-	$page_name = trim($_POST['page_name'] ?? '');
-	$page_slug_input = trim($_POST['page_slug'] ?? '');
-	$page_layout = trim($_POST['page_layout'] ?? 'Full Width Page Layout');
-	$page_content = $_POST['page_content'] ?? '';
-	$status = ($_POST['status'] ?? 'Active') === 'Inactive' ? 'Inactive' : 'Active';
+	$page_name       = trim((string)($_POST['page_name'] ?? ''));
+	$page_slug_input = trim((string)($_POST['page_slug'] ?? ''));
+	$page_layout     = trim((string)($_POST['page_layout'] ?? 'Full Width Page Layout'));
+	$page_content    = (string)($_POST['page_content'] ?? '');
+	$status          = (($_POST['status'] ?? 'Active') === 'Inactive') ? 'Inactive' : 'Active';
 
-	$meta_title = trim(strip_tags($_POST['meta_title'] ?? ''));
-	$meta_keyword = trim(strip_tags($_POST['meta_keyword'] ?? ''));
-	$meta_description = trim(strip_tags($_POST['meta_description'] ?? ''));
+	$meta_title       = trim(strip_tags((string)($_POST['meta_title'] ?? '')));
+	$meta_keyword     = trim(strip_tags((string)($_POST['meta_keyword'] ?? '')));
+	$meta_description = trim(strip_tags((string)($_POST['meta_description'] ?? '')));
 	$meta_description = preg_replace('/[\r\n\t]+/', ' ', $meta_description);
 	$meta_description = preg_replace('/\s+/', ' ', $meta_description);
 
-	if (empty($page_name)) {
+	if ($page_name === '') {
 		$valid = 0;
 		$error_msg_list[] = 'O nome da página é obrigatório.';
 	} else {
-		// Checar duplicidade de nome com outras páginas
 		$stmt_check = $pdo->prepare("SELECT page_id FROM tbl_page WHERE page_name = ? AND page_id != ?");
 		$stmt_check->execute([$page_name, $page_id]);
-		if ($stmt_check->rowCount() > 0) {
+		if ($stmt_check->fetchColumn()) {
 			$valid = 0;
 			$error_msg_list[] = 'Já existe outra página cadastrada com este nome.';
 		}
 	}
 
-	// Tratamento e validação do slug
-	if (empty($page_slug_input)) {
-		$page_slug = pronto_generate_slug($page_name);
+	// Geração segura do slug via pronto_generate_slug() / gerar_slug()
+	$slug_source = ($page_slug_input !== '') ? $page_slug_input : $page_name;
+	if (function_exists('pronto_generate_slug')) {
+		$page_slug = pronto_generate_slug($slug_source);
+	} elseif (function_exists('gerar_slug')) {
+		$page_slug = gerar_slug($slug_source);
 	} else {
-		$page_slug = pronto_generate_slug($page_slug_input);
+		$page_slug = strtolower(trim(preg_replace('/[^A-Za-z0-9-]+/', '-', $slug_source), '-'));
 	}
 
-	// Checar duplicidade de slug
+	// Garante unicidade do slug
 	$stmt_slug = $pdo->prepare("SELECT page_id FROM tbl_page WHERE page_slug = ? AND page_id != ?");
 	$stmt_slug->execute([$page_slug, $page_id]);
-	if ($stmt_slug->rowCount() > 0) {
+	if ($stmt_slug->fetchColumn()) {
 		$page_slug .= '-' . $page_id;
 	}
 
 	// Upload de Banner / Capa Social
-	$final_banner = $current_page['banner'];
+	$final_banner = (string)($current_page['banner'] ?? '');
 	if (isset($_FILES['banner']) && !empty($_FILES['banner']['name'])) {
-		$file_name = $_FILES['banner']['name'];
-		$file_tmp  = $_FILES['banner']['tmp_name'];
-		$ext = strtolower(pathinfo($file_name, PATHINFO_EXTENSION));
-		$allowed_exts = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
-
-		if (!in_array($ext, $allowed_exts)) {
+		if ((int)($_FILES['banner']['error'] ?? UPLOAD_ERR_OK) !== UPLOAD_ERR_OK) {
 			$valid = 0;
-			$error_msg_list[] = 'Formato de banner inválido. Envie arquivos JPG, PNG, WEBP ou GIF.';
+			$error_msg_list[] = 'Falha no envio do arquivo de banner.';
 		} else {
-			$new_banner_name = 'page-banner-' . $page_id . '-' . time() . '.' . $ext;
-			if (move_uploaded_file($file_tmp, '../assets/uploads/' . $new_banner_name)) {
-				// Remover arquivo anterior se existir
-				if (!empty($current_page['banner']) && file_exists('../assets/uploads/' . $current_page['banner'])) {
-					@unlink('../assets/uploads/' . $current_page['banner']);
-				}
-				$final_banner = $new_banner_name;
-			} else {
+			$file_name    = $_FILES['banner']['name'];
+			$file_tmp     = $_FILES['banner']['tmp_name'];
+			$ext          = strtolower(pathinfo($file_name, PATHINFO_EXTENSION));
+			$allowed_exts = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
+
+			if (!in_array($ext, $allowed_exts, true)) {
 				$valid = 0;
-				$error_msg_list[] = 'Não foi possível salvar o arquivo de banner no servidor.';
+				$error_msg_list[] = 'Formato de banner inválido. Envie arquivos JPG, PNG, WEBP ou GIF.';
+			} else {
+				$new_banner_name = 'page-banner-' . $page_id . '-' . time() . '.' . $ext;
+				$upload_dir      = '../assets/uploads/';
+				if (move_uploaded_file($file_tmp, $upload_dir . $new_banner_name)) {
+					$old_safe = basename($final_banner);
+					if ($old_safe !== '' && is_file($upload_dir . $old_safe)) {
+						@unlink($upload_dir . $old_safe);
+					}
+					$final_banner = $new_banner_name;
+				} else {
+					$valid = 0;
+					$error_msg_list[] = 'Não foi possível salvar o arquivo de banner no servidor.';
+				}
 			}
 		}
 	}
 
 	// Resposta e gravação no Banco de Dados
 	if ($valid === 1) {
-		$stmt_update = $pdo->prepare("UPDATE tbl_page SET 
-			page_name = ?, 
-			page_slug = ?, 
-			page_content = ?, 
-			page_layout = ?, 
-			banner = ?, 
-			status = ?, 
-			meta_title = ?, 
-			meta_keyword = ?, 
-			meta_description = ? 
-			WHERE page_id = ?");
-		
-		$stmt_update->execute([
-			$page_name,
-			$page_slug,
-			$page_content,
-			$page_layout,
-			$final_banner,
-			$status,
-			$meta_title,
-			$meta_keyword,
-			$meta_description,
-			$page_id
-		]);
-
-		// Atualiza dados na memória
-		$current_page['page_name']        = $page_name;
-		$current_page['page_slug']        = $page_slug;
-		$current_page['page_content']     = $page_content;
-		$current_page['page_layout']      = $page_layout;
-		$current_page['banner']           = $final_banner;
-		$current_page['status']           = $status;
-		$current_page['meta_title']       = $meta_title;
-		$current_page['meta_keyword']     = $meta_keyword;
-		$current_page['meta_description'] = $meta_description;
-
-		$success_message = 'A página foi atualizada com sucesso!';
-
-		if ($is_ajax) {
-			header('Content-Type: application/json; charset=utf-8');
-			echo json_encode([
-				'status'  => 'success',
-				'message' => $success_message,
-				'banner'  => $final_banner,
-				'banner_url' => (!empty($final_banner) && file_exists('../assets/uploads/' . $final_banner)) ? BASE_URL . 'assets/uploads/' . $final_banner : '',
-				'page_slug' => $page_slug,
-				'view_url'  => BASE_URL . 'page.php?slug=' . urlencode($page_slug)
+		try {
+			$stmt_update = $pdo->prepare("UPDATE tbl_page SET 
+				page_name = ?, 
+				page_slug = ?, 
+				page_content = ?, 
+				page_layout = ?, 
+				banner = ?, 
+				status = ?, 
+				meta_title = ?, 
+				meta_keyword = ?, 
+				meta_description = ? 
+				WHERE page_id = ?");
+			
+			$stmt_update->execute([
+				$page_name,
+				$page_slug,
+				$page_content,
+				$page_layout,
+				$final_banner,
+				$status,
+				$meta_title,
+				$meta_keyword,
+				$meta_description,
+				$page_id
 			]);
-			exit;
+
+			$current_page['page_name']        = $page_name;
+			$current_page['page_slug']        = $page_slug;
+			$current_page['page_content']     = $page_content;
+			$current_page['page_layout']      = $page_layout;
+			$current_page['banner']           = $final_banner;
+			$current_page['status']           = $status;
+			$current_page['meta_title']       = $meta_title;
+			$current_page['meta_keyword']     = $meta_keyword;
+			$current_page['meta_description'] = $meta_description;
+
+			$success_message = 'A página foi atualizada com sucesso!';
+
+			if ($is_ajax) {
+				while (ob_get_level() > 0) { ob_end_clean(); }
+				header('Content-Type: application/json; charset=utf-8');
+				$banner_exists = ($final_banner !== '' && is_file('../assets/uploads/' . basename($final_banner)));
+				echo json_encode([
+					'status'     => 'success',
+					'message'    => $success_message,
+					'banner'     => $final_banner,
+					'banner_url' => $banner_exists ? BASE_URL . 'assets/uploads/' . basename($final_banner) . '?v=' . time() : '',
+					'page_slug'  => $page_slug,
+					'view_url'   => BASE_URL . 'page.php?slug=' . urlencode($page_slug)
+				]);
+				exit;
+			}
+		} catch (Exception $e) {
+			$error_message = 'Erro ao atualizar página: ' . $e->getMessage();
+			if ($is_ajax) {
+				while (ob_get_level() > 0) { ob_end_clean(); }
+				header('Content-Type: application/json; charset=utf-8');
+				echo json_encode([
+					'status'  => 'error',
+					'message' => $error_message
+				]);
+				exit;
+			}
 		}
 	} else {
 		$error_message = implode('<br>', $error_msg_list);
 
 		if ($is_ajax) {
+			while (ob_get_level() > 0) { ob_end_clean(); }
 			header('Content-Type: application/json; charset=utf-8');
 			echo json_encode([
 				'status'  => 'error',
@@ -232,7 +267,7 @@ $public_page_url = BASE_URL . 'page.php?slug=' . urlencode($page_slug);
 			</div>
 		<?php endif; ?>
 
-		<form id="formPageEdit" action="" method="post" enctype="multipart/form-data">
+		<form id="formPageEdit" action="" method="post" enctype="multipart/form-data" data-ajax="true" data-no-spa="true" class="no-spa">
 			<input type="hidden" name="form1" value="1">
 			<input type="hidden" name="id" value="<?= $page_id ?>">
 			<input type="hidden" name="current_banner" value="<?= htmlspecialchars($banner) ?>">
@@ -481,7 +516,7 @@ $public_page_url = BASE_URL . 'page.php?slug=' . urlencode($page_slug);
 												Arquivo: <code><?= htmlspecialchars($banner) ?></code>
 											</div>
 										<?php else: ?>
-											<div class="alert alert-secondary border mb-0 small">
+											<div class="alert alert-secondary alert-keep border mb-0 small">
 												<i class="bi bi-info-circle me-1"></i> Nenhum banner específico enviado. O site exibe a imagem padrão institucional no cabeçalho desta página.
 											</div>
 										<?php endif; ?>
@@ -659,34 +694,9 @@ $public_page_url = BASE_URL . 'page.php?slug=' . urlencode($page_slug);
 </style>
 
 <script>
-document.addEventListener('DOMContentLoaded', function () {
-	// 1. Inicialização do Editor Summernote
-	if (typeof window.jQuery !== 'undefined' && typeof window.jQuery.fn.summernote !== 'undefined') {
-		$('#summernoteEditor').summernote({
-			placeholder: 'Digite ou formate aqui o conteúdo completo da página...',
-			tabsize: 2,
-			height: 420,
-			lang: 'pt-BR',
-			toolbar: [
-				['style', ['style']],
-				['font', ['bold', 'italic', 'underline', 'clear']],
-				['fontname', ['fontname']],
-				['color', ['color']],
-				['para', ['ul', 'ol', 'paragraph']],
-				['table', ['table']],
-				['insert', ['link', 'picture', 'video', 'hr']],
-				['view', ['fullscreen', 'codeview', 'help']]
-			],
-			callbacks: {
-				onChange: function(contents) {
-					// Dispara atualização se necessário
-				}
-			}
-		});
-	}
-
-	// 2. Controle de Exibição Dinâmica por Modelo de Layout
-	window.handleLayoutChange = function(layout) {
+(function () {
+	// 1. Controle global de exibição por modelo de layout
+	window.handleLayoutChange = function (layout) {
 		const wrapper = document.getElementById('wrapperPageContent');
 		const alertBox = document.getElementById('alertSpecialLayout');
 		if (layout === 'Full Width Page Layout') {
@@ -698,15 +708,135 @@ document.addEventListener('DOMContentLoaded', function () {
 		}
 	};
 
-	// 3. Controle do Interruptor (Switch) de Status
-	const statusToggle = document.getElementById('pageStatusToggle');
-	const statusLabel = document.getElementById('pageStatusLabel');
-	const statusHidden = document.getElementById('inputPageStatusHidden');
-	const badgeTopStatus = document.getElementById('badgeTopStatus');
+	// 2. Inicialização idempotente dos componentes visuais da visualização atual
+	function initPageEditView() {
+		const form = document.getElementById('formPageEdit');
+		if (!form) return;
 
-	if (statusToggle && statusLabel && statusHidden) {
-		statusToggle.addEventListener('change', function () {
-			if (this.checked) {
+		// Ativa aba especificada no hash da URL (ex: #tab-content, #tab-banner, #tab-seo)
+		const hash = window.location.hash;
+		if (hash && /^#tab-(content|banner|seo)$/.test(hash)) {
+			const tabBtn = document.querySelector('#pageEditTabs [data-bs-target="' + hash + '"]');
+			if (tabBtn && typeof bootstrap !== 'undefined' && bootstrap.Tab) {
+				try {
+					bootstrap.Tab.getOrCreateInstance(tabBtn).show();
+				} catch (err) {}
+			}
+		}
+
+		// Summernote seguro sem dupla inicialização com pronto-spa.js
+		if (typeof window.jQuery !== 'undefined' && typeof window.jQuery.fn.summernote !== 'undefined') {
+			const $ed = window.jQuery('#summernoteEditor');
+			if ($ed.length && !$ed.hasClass('ps-summernote-init') && !$ed.data('summernote') && $ed.siblings('.note-editor').length === 0) {
+				$ed.addClass('ps-summernote-init');
+				$ed.summernote({
+					placeholder: 'Digite ou formate aqui o conteúdo completo da página...',
+					tabsize: 2,
+					height: 420,
+					lang: 'pt-BR',
+					dialogsInBody: true,
+					toolbar: [
+						['style', ['style']],
+						['font', ['bold', 'italic', 'underline', 'clear']],
+						['fontname', ['fontname']],
+						['color', ['color']],
+						['para', ['ul', 'ol', 'paragraph']],
+						['table', ['table']],
+						['insert', ['link', 'picture', 'video', 'hr']],
+						['view', ['fullscreen', 'codeview', 'help']]
+					],
+					callbacks: {
+						onChange: function (contents) {
+							$ed.val(contents);
+						}
+					}
+				});
+			}
+		}
+
+		const layoutSel = document.getElementById('pageLayoutSelect');
+		if (layoutSel) {
+			window.handleLayoutChange(layoutSel.value);
+		}
+
+		updateTitleSEO();
+		updateDescSEO();
+	}
+
+	function updateTitleSEO() {
+		const metaTitleInput = document.getElementById('metaTitleInput');
+		const titleCount = document.getElementById('titleCount');
+		const titleProgressBar = document.getElementById('titleProgressBar');
+		const googlePreviewTitle = document.getElementById('googlePreviewTitle');
+		const whatsappPreviewTitle = document.getElementById('whatsappPreviewTitle');
+		const pageNameInput = document.getElementById('pageNameInput');
+		if (!metaTitleInput && !pageNameInput) return;
+
+		const val = metaTitleInput ? metaTitleInput.value.trim() : '';
+		const nameVal = pageNameInput ? pageNameInput.value.trim() : 'Página';
+		const len = val.length;
+
+		if (titleCount) titleCount.textContent = len;
+		if (titleProgressBar) {
+			const pct = Math.min(100, Math.round((len / 60) * 100));
+			titleProgressBar.style.width = pct + '%';
+			titleProgressBar.className = len <= 60 ? 'progress-bar bg-success' : (len <= 70 ? 'progress-bar bg-warning' : 'progress-bar bg-danger');
+		}
+
+		const displayTitle = val !== '' ? val : (nameVal + ' | Pronto Saúde');
+		if (googlePreviewTitle) googlePreviewTitle.textContent = displayTitle;
+		if (whatsappPreviewTitle) whatsappPreviewTitle.textContent = displayTitle;
+	}
+
+	function updateDescSEO() {
+		const metaDescInput = document.getElementById('metaDescInput');
+		const descCount = document.getElementById('descCount');
+		const descProgressBar = document.getElementById('descProgressBar');
+		const googlePreviewDesc = document.getElementById('googlePreviewDesc');
+		const whatsappPreviewDesc = document.getElementById('whatsappPreviewDesc');
+		if (!metaDescInput) return;
+
+		const val = metaDescInput.value.trim();
+		const len = val.length;
+
+		if (descCount) descCount.textContent = len;
+		if (descProgressBar) {
+			const pct = Math.min(100, Math.round((len / 160) * 100));
+			descProgressBar.style.width = pct + '%';
+			descProgressBar.className = len <= 160 ? 'progress-bar bg-success' : (len <= 180 ? 'progress-bar bg-warning' : 'progress-bar bg-danger');
+		}
+
+		const displayDesc = val !== '' ? val : 'Acesse a página oficial e conheça todos os detalhes, serviços e diferenciais oferecidos pelo Centro Médico Pronto Saúde.';
+		if (googlePreviewDesc) googlePreviewDesc.textContent = displayDesc;
+		if (whatsappPreviewDesc) whatsappPreviewDesc.textContent = displayDesc;
+	}
+
+	// Inicializa nesta carga (direta ou via SPA)
+	initPageEditView();
+
+	if (window.__psPageEditBound) return;
+	window.__psPageEditBound = true;
+
+	// Delegação compatível com Select2 para mudança de layout
+	if (typeof window.jQuery !== 'undefined') {
+		window.jQuery(document).on('change', '#pageLayoutSelect', function () {
+			window.handleLayoutChange(this.value);
+		});
+	}
+
+	document.addEventListener('change', function (e) {
+		if (e.target.id === 'pageLayoutSelect') {
+			window.handleLayoutChange(e.target.value);
+			return;
+		}
+
+		if (e.target.id === 'pageStatusToggle') {
+			const statusLabel = document.getElementById('pageStatusLabel');
+			const statusHidden = document.getElementById('inputPageStatusHidden');
+			const badgeTopStatus = document.getElementById('badgeTopStatus');
+			if (!statusLabel || !statusHidden) return;
+
+			if (e.target.checked) {
 				statusHidden.value = 'Active';
 				statusLabel.textContent = 'Página Ativa e Visível';
 				statusLabel.className = 'form-check-label fs-6 fw-bold ms-2 text-success';
@@ -714,7 +844,7 @@ document.addEventListener('DOMContentLoaded', function () {
 					badgeTopStatus.className = 'badge bg-success-subtle text-success border border-success-subtle px-2 py-1';
 					badgeTopStatus.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i> Página Ativa';
 				}
-				if (window.toastr) toastr.info('Status alterado para Ativa (salve para confirmar).');
+				if (window.toastr) toastr.info('Status alterado para Ativa (clique em Salvar para confirmar).');
 			} else {
 				statusHidden.value = 'Inactive';
 				statusLabel.textContent = 'Página Oculta / Desativada';
@@ -723,24 +853,21 @@ document.addEventListener('DOMContentLoaded', function () {
 					badgeTopStatus.className = 'badge bg-danger-subtle text-danger border border-danger-subtle px-2 py-1';
 					badgeTopStatus.innerHTML = '<i class="bi bi-x-circle-fill me-1"></i> Página Oculta / Inativa';
 				}
-				if (window.toastr) toastr.warning('Status alterado para Inativa.');
+				if (window.toastr) toastr.warning('Status alterado para Inativa (clique em Salvar para confirmar).');
 			}
-		});
-	}
+			return;
+		}
 
-	// 4. Pré-visualização do Banner em Tempo Real
-	const bannerInput = document.getElementById('pageBannerInput');
-	const bannerPreviewBox = document.getElementById('pageBannerPreviewBox');
-	const bannerPreviewEl = document.getElementById('pageBannerPreviewElement');
-	const sideBannerPreview = document.getElementById('sideBannerPreview');
-	const whatsappPreviewImg = document.getElementById('whatsappPreviewImg');
-	const previewFileSizeBadge = document.getElementById('previewFileSizeBadge');
+		if (e.target.id === 'pageBannerInput') {
+			const bannerInput = e.target;
+			const bannerPreviewBox = document.getElementById('pageBannerPreviewBox');
+			const bannerPreviewEl = document.getElementById('pageBannerPreviewElement');
+			const sideBannerPreview = document.getElementById('sideBannerPreview');
+			const whatsappPreviewImg = document.getElementById('whatsappPreviewImg');
+			const previewFileSizeBadge = document.getElementById('previewFileSizeBadge');
+			const file = bannerInput.files && bannerInput.files[0];
 
-	if (bannerInput) {
-		bannerInput.addEventListener('change', function () {
-			const file = this.files && this.files[0];
 			if (file) {
-				// Validação de tipo
 				if (!file.type.match('image.*')) {
 					if (typeof Swal !== 'undefined') {
 						Swal.fire({
@@ -752,204 +879,149 @@ document.addEventListener('DOMContentLoaded', function () {
 					bannerInput.value = '';
 					return;
 				}
-
 				const reader = new FileReader();
-				reader.onload = function (e) {
-					const dataUrl = e.target.result;
+				reader.onload = function (ev) {
+					const dataUrl = ev.target.result;
 					if (bannerPreviewEl) bannerPreviewEl.src = dataUrl;
 					if (sideBannerPreview) sideBannerPreview.src = dataUrl;
 					if (whatsappPreviewImg) whatsappPreviewImg.src = dataUrl;
 					if (bannerPreviewBox) bannerPreviewBox.classList.remove('d-none');
-					
 					if (previewFileSizeBadge) {
-						const sizeKb = (file.size / 1024).toFixed(1);
-						previewFileSizeBadge.textContent = `${sizeKb} KB`;
+						previewFileSizeBadge.textContent = (file.size / 1024).toFixed(1) + ' KB';
 					}
 				};
 				reader.readAsDataURL(file);
-			} else {
-				if (bannerPreviewBox) bannerPreviewBox.classList.add('d-none');
+			} else if (bannerPreviewBox) {
+				bannerPreviewBox.classList.add('d-none');
 			}
-		});
-	}
-
-	// 5. Contadores de Caracteres e Pré-visualizações de SEO ao Vivo
-	const metaTitleInput = document.getElementById('metaTitleInput');
-	const titleCount = document.getElementById('titleCount');
-	const titleProgressBar = document.getElementById('titleProgressBar');
-	const googlePreviewTitle = document.getElementById('googlePreviewTitle');
-	const whatsappPreviewTitle = document.getElementById('whatsappPreviewTitle');
-	const pageNameInput = document.getElementById('pageNameInput');
-
-	function updateTitleSEO() {
-		const val = metaTitleInput ? metaTitleInput.value.trim() : '';
-		const nameVal = pageNameInput ? pageNameInput.value.trim() : 'Página';
-		const len = val.length;
-
-		if (titleCount) titleCount.textContent = len;
-		if (titleProgressBar) {
-			const pct = Math.min(100, Math.round((len / 60) * 100));
-			titleProgressBar.style.width = pct + '%';
-			if (len <= 60) {
-				titleProgressBar.className = 'progress-bar bg-success';
-			} else if (len <= 70) {
-				titleProgressBar.className = 'progress-bar bg-warning';
-			} else {
-				titleProgressBar.className = 'progress-bar bg-danger';
-			}
-		}
-
-		const displayTitle = val !== '' ? val : (nameVal + ' | Pronto Saúde');
-		if (googlePreviewTitle) googlePreviewTitle.textContent = displayTitle;
-		if (whatsappPreviewTitle) whatsappPreviewTitle.textContent = displayTitle;
-	}
-
-	if (metaTitleInput) metaTitleInput.addEventListener('input', updateTitleSEO);
-	if (pageNameInput) pageNameInput.addEventListener('input', updateTitleSEO);
-	updateTitleSEO();
-
-	const metaDescInput = document.getElementById('metaDescInput');
-	const descCount = document.getElementById('descCount');
-	const descProgressBar = document.getElementById('descProgressBar');
-	const googlePreviewDesc = document.getElementById('googlePreviewDesc');
-	const whatsappPreviewDesc = document.getElementById('whatsappPreviewDesc');
-
-	function updateDescSEO() {
-		const val = metaDescInput ? metaDescInput.value.trim() : '';
-		const len = val.length;
-
-		if (descCount) descCount.textContent = len;
-		if (descProgressBar) {
-			const pct = Math.min(100, Math.round((len / 160) * 100));
-			descProgressBar.style.width = pct + '%';
-			if (len <= 160) {
-				descProgressBar.className = 'progress-bar bg-success';
-			} else if (len <= 180) {
-				descProgressBar.className = 'progress-bar bg-warning';
-			} else {
-				descProgressBar.className = 'progress-bar bg-danger';
-			}
-		}
-
-		const displayDesc = val !== '' ? val : 'Acesse a página oficial e conheça todos os detalhes, serviços e diferenciais oferecidos pelo Centro Médico Pronto Saúde.';
-		if (googlePreviewDesc) googlePreviewDesc.textContent = displayDesc;
-		if (whatsappPreviewDesc) whatsappPreviewDesc.textContent = displayDesc;
-	}
-
-	if (metaDescInput) metaDescInput.addEventListener('input', updateDescSEO);
-	updateDescSEO();
-
-	// 6. Submissão Inteligente via AJAX com SweetAlert2
-	const form = document.getElementById('formPageEdit');
-	const btnSubmit = document.getElementById('btnSubmitForm');
-	const btnSalvarTopo = document.getElementById('btnSalvarTopo');
-
-	if (form) {
-		form.addEventListener('submit', function (e) {
-			e.preventDefault();
-
-			// Sincroniza o conteúdo do Summernote para o textarea
-			if (typeof window.jQuery !== 'undefined' && $('#summernoteEditor').length) {
-				$('#summernoteEditor').val($('#summernoteEditor').summernote('code'));
-			}
-
-			const formData = new FormData(form);
-			formData.append('is_ajax', '1');
-
-			const originalBtnHtml = btnSubmit ? btnSubmit.innerHTML : '';
-			if (btnSubmit) {
-				btnSubmit.disabled = true;
-				btnSubmit.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span> Salvando...';
-			}
-			if (btnSalvarTopo) {
-				btnSalvarTopo.disabled = true;
-				btnSalvarTopo.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span> Salvando...';
-			}
-
-			fetch(window.location.href, {
-				method: 'POST',
-				body: formData,
-				headers: {
-					'X-Requested-With': 'XMLHttpRequest'
-				}
-			})
-			.then(response => response.json())
-			.then(data => {
-				if (btnSubmit) {
-					btnSubmit.disabled = false;
-					btnSubmit.innerHTML = originalBtnHtml;
-				}
-				if (btnSalvarTopo) {
-					btnSalvarTopo.disabled = false;
-					btnSalvarTopo.innerHTML = '<i class="bi bi-floppy-fill me-1"></i> Salvar Alterações';
-				}
-
-				if (data.status === 'success') {
-					if (typeof Swal !== 'undefined') {
-						Swal.fire({
-							icon: 'success',
-							title: 'Página Atualizada!',
-							text: data.message || 'Todas as alterações foram salvas com sucesso no banco de dados.',
-							showCancelButton: true,
-							confirmButtonText: '<i class="bi bi-box-arrow-up-right me-1"></i> Ver no Site',
-							cancelButtonText: 'Continuar Editando',
-							confirmButtonColor: '#0d6efd',
-							cancelButtonColor: '#6c757d'
-						}).then((result) => {
-							if (result.isConfirmed && data.view_url) {
-								window.open(data.view_url, '_blank');
-							}
-						});
-					} else if (window.toastr) {
-						toastr.success(data.message || 'Página atualizada com sucesso!');
-					}
-
-					// Se um novo banner foi gravado, atualiza as prévias definitivas
-					if (data.banner_url) {
-						const currentFull = document.getElementById('currentBannerFullImg');
-						if (currentFull) currentFull.src = data.banner_url;
-						if (sideBannerPreview) sideBannerPreview.src = data.banner_url;
-						if (whatsappPreviewImg) whatsappPreviewImg.src = data.banner_url;
-						if (bannerPreviewBox) bannerPreviewBox.classList.add('d-none');
-						if (bannerInput) bannerInput.value = '';
-					}
-				} else {
-					if (typeof Swal !== 'undefined') {
-						Swal.fire({
-							icon: 'error',
-							title: 'Não foi possível salvar',
-							html: data.message || 'Verifique os campos obrigatórios e tente novamente.',
-							confirmButtonColor: '#0d6efd'
-						});
-					} else if (window.toastr) {
-						toastr.error(data.message || 'Erro ao salvar página.');
-					}
-				}
-			})
-			.catch(err => {
-				console.error(err);
-				if (btnSubmit) {
-					btnSubmit.disabled = false;
-					btnSubmit.innerHTML = originalBtnHtml;
-				}
-				if (btnSalvarTopo) {
-					btnSalvarTopo.disabled = false;
-					btnSalvarTopo.innerHTML = '<i class="bi bi-floppy-fill me-1"></i> Salvar Alterações';
-				}
-				// Se falhar o JSON AJAX, faz o submit padrão como fallback seguro
-				form.submit();
-			});
-		});
-	}
-
-	// 7. Atalho Global: Pressione Ctrl+S / Cmd+S para salvar rapidamente
-	document.addEventListener('keydown', function (e) {
-		if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
-			e.preventDefault();
-			if (btnSubmit) btnSubmit.click();
 		}
 	});
-});
+
+	document.addEventListener('input', function (e) {
+		if (e.target.id === 'metaTitleInput' || e.target.id === 'pageNameInput') {
+			updateTitleSEO();
+		} else if (e.target.id === 'metaDescInput') {
+			updateDescSEO();
+		}
+	});
+
+	document.addEventListener('submit', function (e) {
+		const form = e.target.closest('#formPageEdit');
+		if (!form) return;
+		e.preventDefault();
+		e.stopPropagation();
+
+		const btnSubmit = document.getElementById('btnSubmitForm');
+		const btnSalvarTopo = document.getElementById('btnSalvarTopo');
+
+		// Sincroniza Summernote se inicializado
+		if (typeof window.jQuery !== 'undefined') {
+			const $ed = window.jQuery('#summernoteEditor');
+			if ($ed.length && $ed.data('summernote')) {
+				try {
+					$ed.val($ed.summernote('code'));
+				} catch (err) {}
+			}
+		}
+
+		const formData = new FormData(form);
+		formData.append('is_ajax', '1');
+
+		const originalBtnHtml = btnSubmit ? btnSubmit.innerHTML : '';
+		if (btnSubmit) {
+			btnSubmit.disabled = true;
+			btnSubmit.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span> Salvando...';
+		}
+		if (btnSalvarTopo) {
+			btnSalvarTopo.disabled = true;
+			btnSalvarTopo.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span> Salvando...';
+		}
+
+		const pageIdInput = form.querySelector('input[name="id"]');
+		const targetUrl = 'page-edit.php' + (pageIdInput ? ('?id=' + encodeURIComponent(pageIdInput.value)) : '');
+
+		fetch(targetUrl, {
+			method: 'POST',
+			body: formData,
+			headers: { 'X-Requested-With': 'XMLHttpRequest' }
+		})
+		.then(response => {
+			if (!response.ok) throw new Error('HTTP ' + response.status);
+			return response.json();
+		})
+		.then(data => {
+			if (btnSubmit) {
+				btnSubmit.disabled = false;
+				btnSubmit.innerHTML = originalBtnHtml;
+			}
+			if (btnSalvarTopo) {
+				btnSalvarTopo.disabled = false;
+				btnSalvarTopo.innerHTML = '<i class="bi bi-floppy-fill me-1"></i> Salvar Alterações';
+			}
+
+			if (data.status === 'success') {
+				if (window.toastr) {
+					toastr.success(data.message || 'Página atualizada com sucesso!', 'Salvo!');
+				} else if (typeof Swal !== 'undefined') {
+					Swal.fire({ icon: 'success', title: 'Atualizado!', text: data.message, timer: 1600, showConfirmButton: false });
+				}
+
+				if (data.banner_url) {
+					const currentFull = document.getElementById('currentBannerFullImg');
+					const sideBannerPreview = document.getElementById('sideBannerPreview');
+					const whatsappPreviewImg = document.getElementById('whatsappPreviewImg');
+					const bannerPreviewBox = document.getElementById('pageBannerPreviewBox');
+					const bannerInput = document.getElementById('pageBannerInput');
+					if (currentFull) currentFull.src = data.banner_url;
+					if (sideBannerPreview) sideBannerPreview.src = data.banner_url;
+					if (whatsappPreviewImg) whatsappPreviewImg.src = data.banner_url;
+					if (bannerPreviewBox) bannerPreviewBox.classList.add('d-none');
+					if (bannerInput) bannerInput.value = '';
+				}
+			} else {
+				if (typeof Swal !== 'undefined') {
+					Swal.fire({
+						icon: 'error',
+						title: 'Não foi possível salvar',
+						html: data.message || 'Verifique os campos obrigatórios e tente novamente.',
+						confirmButtonColor: '#0d6efd'
+					});
+				} else if (window.toastr) {
+					toastr.error(data.message || 'Erro ao salvar página.');
+				}
+			}
+		})
+		.catch(err => {
+			console.error(err);
+			if (btnSubmit) {
+				btnSubmit.disabled = false;
+				btnSubmit.innerHTML = originalBtnHtml;
+			}
+			if (btnSalvarTopo) {
+				btnSalvarTopo.disabled = false;
+				btnSalvarTopo.innerHTML = '<i class="bi bi-floppy-fill me-1"></i> Salvar Alterações';
+			}
+			if (typeof Swal !== 'undefined') {
+				Swal.fire({
+					icon: 'error',
+					title: 'Erro ao Salvar',
+					text: 'Não foi possível processar a resposta do servidor. Tente novamente.',
+					confirmButtonColor: '#0d6efd'
+				});
+			}
+		});
+	});
+
+	// Atalho Ctrl+S / Cmd+S global seguro quando na tela de edição de página
+	document.addEventListener('keydown', function (e) {
+		const btnSubmit = document.getElementById('btnSubmitForm');
+		if (!btnSubmit) return;
+		if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+			e.preventDefault();
+			btnSubmit.click();
+		}
+	});
+})();
 </script>
 
 <?php require_once('footer.php'); ?>

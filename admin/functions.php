@@ -55,6 +55,15 @@ if (!function_exists('gerar_slug')) {
     }
 }
 
+if (!function_exists('pronto_generate_slug')) {
+    /**
+     * Alias global compatível para geração de URL amigável (slug) em todo o sistema
+     */
+    function pronto_generate_slug($texto) {
+        return gerar_slug($texto);
+    }
+}
+
 if (!function_exists('pronto_get_system_pages')) {
     /**
      * Retorna o catálogo canônico de páginas institucionais nativas do Pronto Saúde
