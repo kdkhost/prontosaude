@@ -713,13 +713,29 @@ $email   = $row2['dep_email'] ?? '';
 
         $parent_menus = [];
         $children_menus = [];
+        $seen_parent_names = [];
+        $seen_child_names = [];
         foreach ($all_menus as $m) {
             if (function_exists('pronto_is_menu_active') && !pronto_is_menu_active($m, $pdo)) {
                 continue;
             }
+            $norm_name = function_exists('mb_strtolower') ? mb_strtolower(trim($m['menu_name'] ?? ''), 'UTF-8') : strtolower(trim($m['menu_name'] ?? ''));
             if ($m['menu_parent'] == 0) {
+                if ($norm_name !== '' && isset($seen_parent_names[$norm_name])) {
+                    continue;
+                }
+                if ($norm_name !== '') {
+                    $seen_parent_names[$norm_name] = true;
+                }
                 $parent_menus[] = $m;
             } else {
+                $pid = (int)$m['menu_parent'];
+                if ($norm_name !== '' && isset($seen_child_names[$pid][$norm_name])) {
+                    continue;
+                }
+                if ($norm_name !== '') {
+                    $seen_child_names[$pid][$norm_name] = true;
+                }
                 $children_menus[$m['menu_parent']][] = $m;
             }
         }
@@ -784,9 +800,35 @@ $email   = $row2['dep_email'] ?? '';
                 }
 
                 if ($type === 'Other' && !empty($raw_url) && $raw_url !== '#') {
-                    $clean_file = basename(parse_url($raw_url, PHP_URL_PATH));
+                    $parsed_url = parse_url($raw_url);
+                    $clean_file = basename($parsed_url['path'] ?? '');
+                    $raw_query  = $parsed_url['query'] ?? '';
+
+                    if (!empty($raw_query)) {
+                        parse_str($raw_query, $target_params);
+                        $all_match = !empty($target_params);
+                        foreach ($target_params as $qk => $qv) {
+                            if (!isset($_GET[$qk]) || $_GET[$qk] !== $qv) {
+                                $all_match = false;
+                                break;
+                            }
+                        }
+                        // Destaca 'Exames' também ao acessar páginas individuais de exames (/service/<slug>)
+                        if ($clean_file === 'servicos.php' && ($target_params['tipo'] ?? '') === 'exames') {
+                            $exam_slugs = ['exames-laboratoriais', 'usg', 'toxicologico', 'dna', 'teste-de-alergia', 'mapa', 'holter', 'eletro-cardiograma', 'contraprova'];
+                            $req_slug = trim((string)($_GET['slug'] ?? ''), '/');
+                            if ($script_name === 'service.php' && in_array($req_slug, $exam_slugs, true)) {
+                                return true;
+                            }
+                        }
+                        return ($script_name === $clean_file || strpos($current_uri, '/' . $clean_file) !== false) && $all_match;
+                    }
+
                     if (!empty($clean_file) && $clean_file !== '..' && $clean_file !== '.') {
                         if ($script_name === $clean_file || strpos($current_uri, '/' . $clean_file) !== false) {
+                            if ($clean_file === 'servicos.php' && ($_GET['tipo'] ?? '') === 'exames') {
+                                return false;
+                            }
                             return true;
                         }
                     }
@@ -913,9 +955,6 @@ $email   = $row2['dep_email'] ?? '';
                             <?php endforeach; ?>
                         </ul>
                         <div class="d-flex flex-column flex-lg-row gap-2 align-items-stretch align-items-lg-center mt-3 mt-lg-0">
-                            <a href="<?= BASE_URL; ?>servicos.php" class="btn-nav-outline d-none d-xl-inline-flex align-items-center gap-1 text-decoration-none">
-                                <i class="fas fa-stethoscope"></i> Especialidades
-                            </a>
                             <a href="https://wa.me/<?= $whats_clean; ?>?text=<?= urlencode('Olá! Gostaria de agendar uma consulta na Pronto Saúde'); ?>" target="_blank" rel="noopener" class="btn-nav-agendar text-decoration-none">
                                 <i class="fas fa-calendar-check me-1"></i> Agendar Consulta
                             </a>
@@ -962,22 +1001,48 @@ $email   = $row2['dep_email'] ?? '';
                             $has_subs = !empty($children_menus[$p_item['menu_id']]);
                             $p_url = pronto_resolve_menu_url($p_item);
                             $p_active = pronto_is_menu_item_active($p_item, $current_req_uri, $current_script_file);
+                            if (!$p_active && $has_subs) {
+                                foreach ($children_menus[$p_item['menu_id']] as $sub_chk) {
+                                    if (pronto_is_menu_item_active($sub_chk, $current_req_uri, $current_script_file)) {
+                                        $p_active = true;
+                                        break;
+                                    }
+                                }
+                            }
+                            $m_lower = function_exists('mb_strtolower') ? mb_strtolower(trim($p_item['menu_name'] ?? ''), 'UTF-8') : strtolower(trim($p_item['menu_name'] ?? ''));
+                            $drawer_icon = 'fas fa-chevron-right';
+                            if ($m_lower === 'início' || $m_lower === 'inicio') {
+                                $drawer_icon = 'fas fa-home';
+                            } elseif ($m_lower === 'quem somos') {
+                                $drawer_icon = 'fas fa-hospital';
+                            } elseif ($m_lower === 'especialidades') {
+                                $drawer_icon = 'fas fa-stethoscope';
+                            } elseif ($m_lower === 'exames') {
+                                $drawer_icon = 'fas fa-flask';
+                            } elseif ($m_lower === 'fidelidade') {
+                                $drawer_icon = 'fas fa-id-card';
+                            } elseif ($m_lower === 'outros') {
+                                $drawer_icon = 'fas fa-ellipsis-h';
+                            } elseif ($has_subs) {
+                                $drawer_icon = 'fas fa-folder';
+                            }
                         ?>
                             <?php if($has_subs): ?>
                                 <div class="android-nav-group">
-                                    <button type="button" class="android-nav-item android-nav-toggle d-flex justify-content-between align-items-center w-100 border-0 bg-transparent text-start" data-bs-toggle="collapse" data-bs-target="#drawerSub<?= $p_item['menu_id']; ?>" aria-expanded="false" aria-controls="drawerSub<?= $p_item['menu_id']; ?>">
+                                    <button type="button" class="android-nav-item android-nav-toggle <?= $p_active ? 'active' : ''; ?> d-flex justify-content-between align-items-center w-100 border-0 text-start" data-bs-toggle="collapse" data-bs-target="#drawerSub<?= $p_item['menu_id']; ?>" aria-expanded="<?= $p_active ? 'true' : 'false'; ?>" aria-controls="drawerSub<?= $p_item['menu_id']; ?>">
                                         <div class="d-flex align-items-center gap-2">
-                                            <div class="android-item-icon"><i class="fas fa-folder"></i></div>
+                                            <div class="android-item-icon"><i class="<?= $drawer_icon; ?>"></i></div>
                                             <span class="android-item-text"><?= htmlspecialchars($p_item['menu_name']); ?></span>
                                         </div>
                                         <i class="fas fa-chevron-down android-item-arrow"></i>
                                     </button>
-                                    <div class="collapse" id="drawerSub<?= $p_item['menu_id']; ?>" data-bs-parent="#drawerNavAccordion">
+                                    <div class="collapse <?= $p_active ? 'show' : ''; ?>" id="drawerSub<?= $p_item['menu_id']; ?>" data-bs-parent="#drawerNavAccordion">
                                         <div class="ps-3 py-1 bg-light">
                                             <?php foreach ($children_menus[$p_item['menu_id']] as $sub_item): 
                                                 $s_url = pronto_resolve_menu_url($sub_item);
+                                                $s_active = pronto_is_menu_item_active($sub_item, $current_req_uri, $current_script_file);
                                             ?>
-                                                <a href="<?= $s_url; ?>" class="android-nav-item py-2">
+                                                <a href="<?= $s_url; ?>" class="android-nav-item py-2 <?= $s_active ? 'active' : ''; ?>">
                                                     <div class="android-item-icon"><i class="fas fa-angle-right"></i></div>
                                                     <span class="android-item-text small"><?= htmlspecialchars($sub_item['menu_name']); ?></span>
                                                 </a>
@@ -987,7 +1052,7 @@ $email   = $row2['dep_email'] ?? '';
                                 </div>
                             <?php else: ?>
                                 <a href="<?= $p_url; ?>" class="android-nav-item <?= $p_active ? 'active' : ''; ?>">
-                                    <div class="android-item-icon"><i class="fas fa-chevron-right"></i></div>
+                                    <div class="android-item-icon"><i class="<?= $drawer_icon; ?>"></i></div>
                                     <span class="android-item-text"><?= htmlspecialchars($p_item['menu_name']); ?></span>
                                     <i class="fas fa-chevron-right android-item-arrow"></i>
                                 </a>

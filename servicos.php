@@ -28,6 +28,8 @@ foreach ($result as $row) {
 	$home_subtitle_partner       = $row['home_subtitle_partner'];
 	$home_status_partner         = $row['home_status_partner'];
 }
+$is_exames_view = (isset($_GET['tipo']) && $_GET['tipo'] === 'exames');
+$exames_slugs = ['exames-laboratoriais', 'usg', 'toxicologico', 'dna', 'teste-de-alergia', 'mapa', 'holter', 'eletro-cardiograma', 'contraprova'];
 ?>
 
 <!-- Banner da Página de Serviços -->
@@ -37,9 +39,15 @@ foreach ($result as $row) {
 		<div class="row">
 			<div class="col-md-12 text-center">
 				<div class="banner-text">
-					<span class="ps-section-badge mb-2"><i class="fa fa-stethoscope"></i> Cuidado Integral</span>
-					<h1 class="mt-2 mb-2"><?php echo !empty($home_title_service) ? htmlspecialchars($home_title_service) : 'Nossas Especialidades & Serviços'; ?></h1>
-					<p><?php echo !empty($home_subtitle_service) ? htmlspecialchars($home_subtitle_service) : 'Atendimento humanizado, equipamentos de ponta e ampla gama de especialidades médicas para cuidar de você e sua família.'; ?></p>
+					<?php if ($is_exames_view): ?>
+						<span class="ps-section-badge mb-2"><i class="fas fa-flask"></i> Exames &amp; Diagnósticos</span>
+						<h1 class="mt-2 mb-2">Exames Laboratoriais, Ultrassonografia &amp; Toxicológico</h1>
+						<p>Resultados rápidos e precisos com coleta humanizada, exames de imagem com laudo médico e toxicológico para CNH e CLT.</p>
+					<?php else: ?>
+						<span class="ps-section-badge mb-2"><i class="fa fa-stethoscope"></i> Cuidado Integral</span>
+						<h1 class="mt-2 mb-2"><?php echo !empty($home_title_service) ? htmlspecialchars($home_title_service) : 'Nossas Especialidades & Serviços'; ?></h1>
+						<p><?php echo !empty($home_subtitle_service) ? htmlspecialchars($home_subtitle_service) : 'Atendimento humanizado, equipamentos de ponta e ampla gama de especialidades médicas para cuidar de você e sua família.'; ?></p>
+					<?php endif; ?>
 				</div>
 			</div>
 		</div>
@@ -50,10 +58,51 @@ foreach ($result as $row) {
 <!-- Service Start -->
 <section class="ps-foco-services section-servicos" id="servicos" style="padding: 70px 0;">
 	<div class="container">
+		<div class="d-flex flex-wrap justify-content-center gap-2 mb-4">
+			<a href="<?= BASE_URL; ?>servicos.php" class="btn btn-sm rounded-pill px-4 fw-semibold <?= !$is_exames_view ? 'btn-primary' : 'btn-outline-secondary'; ?>">
+				<i class="fas fa-stethoscope me-1"></i> Todas as Especialidades &amp; Serviços
+			</a>
+			<a href="<?= BASE_URL; ?>servicos.php?tipo=exames" class="btn btn-sm rounded-pill px-4 fw-semibold <?= $is_exames_view ? 'btn-primary' : 'btn-outline-secondary'; ?>">
+				<i class="fas fa-flask me-1"></i> Exames (Laboratoriais, USG &amp; Toxicológico)
+			</a>
+		</div>
 		<div class="row g-4">
 			<?php
-			$statement = $pdo->prepare("SELECT * FROM tbl_service WHERE status = 'Active' ORDER BY FIELD(slug, 'toxicologico', 'oftalmologia', 'teste-de-alergia', 'dna', 'exames-laboratoriais', 'usg', 'mapa', 'holter', 'eletro-cardiograma', 'psiquiatria', 'fonoaudiologia', 'psicologia', 'ginecologia', 'gastroenterologia', 'pediatria', 'contraprova') ASC, id ASC");
-			$statement->execute();
+			if ($is_exames_view) {
+				$placeholders = implode(',', array_fill(0, count($exames_slugs), '?'));
+				$statement = $pdo->prepare("SELECT * FROM tbl_service WHERE status = 'Active' AND slug IN ({$placeholders}) ORDER BY CASE slug
+					WHEN 'exames-laboratoriais' THEN 1
+					WHEN 'usg' THEN 2
+					WHEN 'toxicologico' THEN 3
+					WHEN 'dna' THEN 4
+					WHEN 'teste-de-alergia' THEN 5
+					WHEN 'mapa' THEN 6
+					WHEN 'holter' THEN 7
+					WHEN 'eletro-cardiograma' THEN 8
+					WHEN 'contraprova' THEN 9
+					ELSE 99 END ASC, id ASC");
+				$statement->execute($exames_slugs);
+			} else {
+				$statement = $pdo->prepare("SELECT * FROM tbl_service WHERE status = 'Active' ORDER BY CASE slug
+					WHEN 'toxicologico' THEN 1
+					WHEN 'oftalmologia' THEN 2
+					WHEN 'teste-de-alergia' THEN 3
+					WHEN 'dna' THEN 4
+					WHEN 'exames-laboratoriais' THEN 5
+					WHEN 'usg' THEN 6
+					WHEN 'mapa' THEN 7
+					WHEN 'holter' THEN 8
+					WHEN 'eletro-cardiograma' THEN 9
+					WHEN 'psiquiatria' THEN 10
+					WHEN 'fonoaudiologia' THEN 11
+					WHEN 'psicologia' THEN 12
+					WHEN 'ginecologia' THEN 13
+					WHEN 'gastroenterologia' THEN 14
+					WHEN 'pediatria' THEN 15
+					WHEN 'contraprova' THEN 16
+					ELSE 99 END ASC, id ASC");
+				$statement->execute();
+			}
 			$result = $statement->fetchAll(PDO::FETCH_ASSOC);							
 			foreach ($result as $row) {
 				$link_btn = !empty($row['button_url']) ? $row['button_url'] : BASE_URL . 'service/' . $row['slug'];
