@@ -390,9 +390,9 @@ $(function () {
         }
     });
 
-    // Abertura automática de submenu no hover em telas grandes (Desktop >= 992px)
+    // Abertura automática de submenu no hover em telas grandes (Desktop >= 1200px)
     function setupDesktopHoverDropdowns() {
-        if (!window.matchMedia('(min-width: 992px)').matches) {
+        if (!window.matchMedia('(min-width: 1200px)').matches) {
             $('.foco-navbar .nav-item.dropdown').off('mouseenter.psHover mouseleave.psHover');
             return;
         }
@@ -426,7 +426,7 @@ $(function () {
 
             // No desktop, previne que clicar no link pai de âncora feche o menu já aberto pelo hover
             $toggle.off('click.psHover').on('click.psHover', function (e) {
-                if (window.matchMedia('(min-width: 992px)').matches) {
+                if (window.matchMedia('(min-width: 1200px)').matches) {
                     var href = $(this).attr('href');
                     if (href === '#' || href === '' || !href) {
                         e.preventDefault();

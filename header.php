@@ -892,10 +892,10 @@ $email   = $row2['dep_email'] ?? '';
             </div>
 
             <!-- NAVBAR NAVEGAÇÃO PRONTO SAÚDE (Fundo Teal #0a6b74 Oficial) -->
-            <nav class="navbar navbar-expand-lg foco-navbar" id="mainNavbar">
+            <nav class="navbar navbar-expand-xl foco-navbar" id="mainNavbar">
                 <div class="container">
                     <!-- Brand: Logo Clara sobre o fundo Teal da Navbar -->
-                    <a class="navbar-brand d-flex align-items-center logo-on-dark" href="<?= BASE_URL; ?>">
+                    <a class="navbar-brand d-flex align-items-center flex-shrink-0 logo-on-dark" href="<?= BASE_URL; ?>">
                         <?php if(!empty($logo)): ?>
                             <!-- Logo Clara para partes escuras -->
                             <img src="<?= BASE_URL; ?>assets/uploads/<?= htmlspecialchars($logo); ?>" alt="Pronto Saúde" height="42" class="ps-logo ps-logo-light">
@@ -906,14 +906,14 @@ $email   = $row2['dep_email'] ?? '';
                         <?php endif; ?>
                     </a>
 
-                    <!-- BOTÃO HAMBÚRGUER ESTILO ANDROID (Mobile) -->
-                    <button class="navbar-toggler d-lg-none btn-android-burger" type="button" id="btnOpenMenuDrawer" data-bs-toggle="offcanvas" data-bs-target="#menuDrawerAndroid" aria-controls="menuDrawerAndroid" aria-label="Abrir Menu de Navegação">
+                    <!-- BOTÃO HAMBÚRGUER ESTILO ANDROID (Mobile & Tablet até 1199px) -->
+                    <button class="navbar-toggler d-xl-none btn-android-burger" type="button" id="btnOpenMenuDrawer" data-bs-toggle="offcanvas" data-bs-target="#menuDrawerAndroid" aria-controls="menuDrawerAndroid" aria-label="Abrir Menu de Navegação">
                         <i class="fas fa-bars"></i>
                     </button>
 
-                    <!-- MENU HORIZONTAL DESKTOP (>= 992px) -->
-                    <div class="collapse navbar-collapse d-none d-lg-flex" id="navDesktopFoco">
-                        <ul class="navbar-nav mx-auto mb-2 mb-lg-0 align-items-lg-center">
+                    <!-- MENU HORIZONTAL DESKTOP (>= 1200px) -->
+                    <div class="collapse navbar-collapse d-none d-xl-flex align-items-center justify-content-between" id="navDesktopFoco">
+                        <ul class="navbar-nav mx-auto mb-0 align-items-center">
                             <?php foreach ($parent_menus as $p_item): 
                                 $has_subs = !empty($children_menus[$p_item['menu_id']]);
                                 $p_url = pronto_resolve_menu_url($p_item);
@@ -954,9 +954,10 @@ $email   = $row2['dep_email'] ?? '';
                                 <?php endif; ?>
                             <?php endforeach; ?>
                         </ul>
-                        <div class="d-flex flex-column flex-lg-row gap-2 align-items-stretch align-items-lg-center mt-3 mt-lg-0">
+                        <div class="d-flex align-items-center flex-shrink-0 ms-xl-2">
                             <a href="https://wa.me/<?= $whats_clean; ?>?text=<?= urlencode('Olá! Gostaria de agendar uma consulta na Pronto Saúde'); ?>" target="_blank" rel="noopener" class="btn-nav-agendar text-decoration-none">
-                                <i class="fas fa-calendar-check me-1"></i> Agendar Consulta
+                                <i class="fas fa-calendar-check"></i>
+                                <span>Agendar Consulta</span>
                             </a>
                         </div>
                     </div>
