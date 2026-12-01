@@ -17,6 +17,12 @@ $statement->execute();
 $vagas = $statement->fetchAll(PDO::FETCH_ASSOC);
 $total_vagas = count($vagas);
 
+$vagas_per_page = 6;
+$total_pages    = max(1, (int)ceil($total_vagas / $vagas_per_page));
+$current_page   = max(1, min($total_pages, (int)($_GET['pagina'] ?? 1)));
+$offset         = ($current_page - 1) * $vagas_per_page;
+$vagas_pagina   = array_slice($vagas, $offset, $vagas_per_page);
+
 $vagaPlainText = function ($raw) {
     $spaced = str_ireplace(['<br>', '<br/>', '<br />', '</p>', '</li>', '</h1>', '</h2>', '</h3>', '</div>'], ' ', (string)($raw ?? ''));
     $plain = trim(html_entity_decode(strip_tags($spaced), ENT_QUOTES, 'UTF-8'));
@@ -62,7 +68,7 @@ $modais_vagas = [];
 
         <?php if ($total_vagas > 0): ?>
             <div class="row g-4">
-                <?php foreach ($vagas as $row):
+                <?php foreach ($vagas_pagina as $row):
                     $vaga_id     = (int)$row['id'];
                     $vaga_aberta = ((int)($row['status'] ?? 0) === 1);
                     if (!$vaga_aberta && $is_admin_vagas_preview && function_exists('pronto_set_admin_preview_notice') && empty($GLOBALS['ps_admin_preview_notice'])) {
@@ -213,6 +219,29 @@ $modais_vagas = [];
                 $modais_vagas[] = ob_get_clean();
                 endforeach; ?>
             </div>
+
+            <?php if ($total_pages > 1): ?>
+            <nav aria-label="Paginação de oportunidades" class="mt-4 pt-2 d-flex flex-column align-items-center gap-2">
+                <ul class="pagination ps-vagas-pagination mb-0">
+                    <li class="page-item <?= ($current_page <= 1) ? 'disabled' : ''; ?>">
+                        <a class="page-link" href="<?= ($current_page > 1) ? '?pagina=' . ($current_page - 1) : '#'; ?>" aria-label="Página anterior">
+                            <i class="fas fa-chevron-left"></i>
+                        </a>
+                    </li>
+                    <?php for ($pg = 1; $pg <= $total_pages; $pg++): ?>
+                        <li class="page-item <?= ($pg === $current_page) ? 'active' : ''; ?>" <?= ($pg === $current_page) ? 'aria-current="page"' : ''; ?>>
+                            <a class="page-link" href="?pagina=<?= $pg; ?>"><?= $pg; ?></a>
+                        </li>
+                    <?php endfor; ?>
+                    <li class="page-item <?= ($current_page >= $total_pages) ? 'disabled' : ''; ?>">
+                        <a class="page-link" href="<?= ($current_page < $total_pages) ? '?pagina=' . ($current_page + 1) : '#'; ?>" aria-label="Próxima página">
+                            <i class="fas fa-chevron-right"></i>
+                        </a>
+                    </li>
+                </ul>
+                <span class="small text-muted">Página <?= $current_page; ?> de <?= $total_pages; ?> · <?= $total_vagas; ?> oportunidades</span>
+            </nav>
+            <?php endif; ?>
         <?php else: ?>
             <div class="ps-page-content-box text-center py-5 px-4">
                 <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-3" style="width: 72px; height: 72px; background: rgba(10, 107, 116, 0.1); color: var(--ps-primary);">

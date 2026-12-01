@@ -4133,6 +4133,46 @@ body.ps-foco-body {
         flex-direction: column;
     }
 }
+.ps-vagas-pagination {
+    gap: 6px;
+}
+.ps-vagas-pagination .page-link {
+    border-radius: 10px !important;
+    min-width: 38px;
+    height: 38px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    color: var(--ps-primary, #0a6b74);
+    border: 1px solid rgba(10, 107, 116, 0.22);
+    background: #ffffff;
+    transition: all 0.2s ease;
+}
+.ps-vagas-pagination .page-link:hover {
+    background: rgba(10, 107, 116, 0.09);
+    border-color: var(--ps-primary, #0a6b74);
+}
+.ps-vagas-pagination .page-item.active .page-link {
+    background: var(--ps-primary, #0a6b74);
+    border-color: var(--ps-primary, #0a6b74);
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(10, 107, 116, 0.25);
+}
+.ps-vagas-pagination .page-item.disabled .page-link {
+    opacity: 0.45;
+    pointer-events: none;
+}
+[data-bs-theme="dark"] .ps-vagas-pagination .page-link {
+    background: #131f33;
+    border-color: #24354f;
+    color: #cbd5e1;
+}
+[data-bs-theme="dark"] .ps-vagas-pagination .page-item.active .page-link {
+    background: #10b981;
+    border-color: #10b981;
+    color: #071822;
+}
 
 
 

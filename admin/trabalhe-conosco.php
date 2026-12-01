@@ -188,10 +188,16 @@ $limparTextoVaga = function ($raw) {
                 </h5>
 
                 <div class="d-flex flex-wrap align-items-center gap-2">
-                    <div class="input-group input-group-sm" style="width: 220px;">
+                    <div class="input-group input-group-sm" style="width: 210px;">
                         <span class="input-group-text bg-body border-end-0 text-body-secondary"><i class="bi bi-search"></i></span>
                         <input type="search" id="buscaVagas" class="form-control border-start-0" placeholder="Buscar vaga...">
                     </div>
+                    <select id="selectPerPageVagas" class="form-select form-select-sm bg-body text-body border" style="width: auto;" aria-label="Vagas por página">
+                        <option value="5">5 / pág.</option>
+                        <option value="10" selected>10 / pág.</option>
+                        <option value="25">25 / pág.</option>
+                        <option value="0">Todas</option>
+                    </select>
                     <div class="btn-group btn-group-sm" role="group" aria-label="Filtrar por Status">
                         <button type="button" class="btn btn-outline-secondary active filter-btn" data-filter="all">
                             Todas <span class="badge bg-secondary-subtle text-body ms-1" id="filterCountAll"><?= $total_vagas; ?></span>
@@ -344,8 +350,29 @@ $limparTextoVaga = function ($raw) {
                                 </td>
                             </tr>
                         <?php endforeach; endif; ?>
+                        <tr id="tr-vagas-filter-empty" class="d-none">
+                            <td colspan="7" class="text-center py-4 text-body-secondary">
+                                <i class="bi bi-search fs-3 d-block mb-1 opacity-50"></i>
+                                Nenhuma vaga corresponde ao filtro aplicado.
+                            </td>
+                        </tr>
                     </tbody>
                 </table>
+            </div>
+
+            <div class="card-footer bg-body-tertiary py-3 px-4 border-top d-flex flex-column flex-md-row align-items-center justify-content-between gap-2 small text-body-secondary">
+                <div class="d-flex flex-wrap align-items-center justify-content-center justify-content-md-start gap-2">
+                    <span>
+                        Exibindo <strong id="vagasContadorInicioFim" class="text-body">0</strong> de <strong id="vagasContadorVisiveis" class="text-body"><?= $total_vagas; ?></strong> vagas
+                    </span>
+                    <span class="text-body-tertiary d-none d-sm-inline">•</span>
+                    <span id="vagasPaginaAtual" class="badge bg-body-secondary text-body border rounded-pill px-2 py-1 fw-semibold">
+                        Página 1 de 1
+                    </span>
+                </div>
+                <nav aria-label="Paginação de Vagas">
+                    <ul class="pagination pagination-sm mb-0" id="paginacaoVagas"></ul>
+                </nav>
             </div>
         </div>
 
@@ -414,6 +441,9 @@ $limparTextoVaga = function ($raw) {
 
 <script>
 (function () {
+    let currentPage = 1;
+    let perPage = 10;
+
     function escapeHtml(text) {
         const div = document.createElement('div');
         div.textContent = String(text ?? '');
@@ -445,17 +475,104 @@ $limparTextoVaga = function ($raw) {
         });
     }
 
-    function aplicarFiltrosVagas() {
+    function renderizarPaginacaoVagas(totalFiltered, totalPages) {
+        const ul = document.getElementById('paginacaoVagas');
+        if (!ul) return;
+
+        if (totalFiltered === 0 || perPage <= 0 || totalPages <= 1) {
+            ul.innerHTML = '';
+            return;
+        }
+
+        const createItem = (label, page, disabled, active) => {
+            const liClass = ['page-item', disabled ? 'disabled' : '', active ? 'active' : ''].filter(Boolean).join(' ');
+            const ariaCurrent = active ? ' aria-current="page"' : '';
+            if (disabled) {
+                return `<li class="${liClass}"><span class="page-link">${label}</span></li>`;
+            }
+            return `<li class="${liClass}"${ariaCurrent}><button type="button" class="page-link vagas-page-btn" data-page="${page}">${label}</button></li>`;
+        };
+
+        let html = '';
+        html += createItem('<i class="bi bi-chevron-double-left"></i>', 1, currentPage <= 1, false);
+        html += createItem('<i class="bi bi-chevron-left"></i>', currentPage - 1, currentPage <= 1, false);
+
+        const pagesToShow = [];
+        for (let p = 1; p <= totalPages; p++) {
+            if (p === 1 || p === totalPages || (p >= currentPage - 1 && p <= currentPage + 1)) {
+                pagesToShow.push(p);
+            }
+        }
+
+        let prevPage = 0;
+        pagesToShow.forEach(p => {
+            if (prevPage && p - prevPage > 1) {
+                html += `<li class="page-item disabled"><span class="page-link">...</span></li>`;
+            }
+            html += createItem(String(p), p, false, p === currentPage);
+            prevPage = p;
+        });
+
+        html += createItem('<i class="bi bi-chevron-right"></i>', currentPage + 1, currentPage >= totalPages, false);
+        html += createItem('<i class="bi bi-chevron-double-right"></i>', totalPages, currentPage >= totalPages, false);
+        ul.innerHTML = html;
+    }
+
+    function aplicarFiltrosVagas(resetPage) {
+        if (resetPage === true) currentPage = 1;
+
         const activeBtn = document.querySelector('.filter-btn.active');
         const filter = activeBtn ? activeBtn.dataset.filter : 'all';
         const searchInput = document.getElementById('buscaVagas');
         const term = searchInput ? searchInput.value.trim().toLowerCase() : '';
+        const selectPerPage = document.getElementById('selectPerPageVagas');
 
-        document.querySelectorAll('#tabelaVagas tbody tr[data-status]').forEach(tr => {
+        if (selectPerPage) {
+            perPage = parseInt(selectPerPage.value || '10', 10);
+            if (isNaN(perPage)) perPage = 10;
+        }
+
+        const allRows = Array.from(document.querySelectorAll('#tabelaVagas tbody tr[data-status]'));
+        const matched = [];
+        allRows.forEach(tr => {
             const matchStatus = (filter === 'all') || (tr.dataset.status === filter);
             const matchText = !term || (tr.dataset.search || '').includes(term);
-            tr.classList.toggle('d-none', !(matchStatus && matchText));
+            if (matchStatus && matchText) {
+                matched.push(tr);
+            } else {
+                tr.classList.add('d-none');
+            }
         });
+
+        const totalFiltered = matched.length;
+        const effectivePerPage = perPage > 0 ? perPage : Math.max(1, totalFiltered);
+        const totalPages = totalFiltered > 0 ? Math.ceil(totalFiltered / effectivePerPage) : 1;
+        if (currentPage > totalPages) currentPage = totalPages;
+        if (currentPage < 1) currentPage = 1;
+
+        const startIdx = (currentPage - 1) * effectivePerPage;
+        const endIdx = startIdx + effectivePerPage;
+        matched.forEach((tr, idx) => {
+            tr.classList.toggle('d-none', !(idx >= startIdx && idx < endIdx));
+        });
+
+        const emptyFilterTr = document.getElementById('tr-vagas-filter-empty');
+        if (emptyFilterTr) {
+            emptyFilterTr.classList.toggle('d-none', !(allRows.length > 0 && totalFiltered === 0));
+        }
+
+        const spanRange = document.getElementById('vagasContadorInicioFim');
+        const spanTotal = document.getElementById('vagasContadorVisiveis');
+        const spanPag   = document.getElementById('vagasPaginaAtual');
+        if (spanTotal) spanTotal.textContent = totalFiltered;
+        if (spanRange) {
+            spanRange.textContent = totalFiltered === 0
+                ? '0'
+                : `${startIdx + 1}–${Math.min(endIdx, totalFiltered)}`;
+        }
+        if (spanPag) spanPag.textContent = `Página ${currentPage} de ${totalPages}`;
+
+        renderizarPaginacaoVagas(totalFiltered, totalPages);
     }
 
     window.abrirModalVaga = function (data) {
@@ -487,16 +604,27 @@ $limparTextoVaga = function ($raw) {
         }
     };
 
+    window.__psVagasApply = aplicarFiltrosVagas;
+    window.__psVagasSetPage = function (p) {
+        currentPage = p;
+        aplicarFiltrosVagas(false);
+    };
+    aplicarFiltrosVagas(true);
+
     if (window.__psTrabalheBound) return;
     window.__psTrabalheBound = true;
 
     document.addEventListener('input', function (e) {
         if (e.target.id === 'buscaVagas') {
-            aplicarFiltrosVagas();
+            if (typeof window.__psVagasApply === 'function') window.__psVagasApply(true);
         }
     });
 
     document.addEventListener('change', function (e) {
+        if (e.target.id === 'selectPerPageVagas') {
+            if (typeof window.__psVagasApply === 'function') window.__psVagasApply(true);
+            return;
+        }
         const toggle = e.target.closest('.vaga-status-switch');
         if (!toggle || !document.getElementById('tabelaVagas')) return;
 
@@ -560,7 +688,17 @@ $limparTextoVaga = function ($raw) {
             e.preventDefault();
             document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
             filterBtn.classList.add('active');
-            aplicarFiltrosVagas();
+            if (typeof window.__psVagasApply === 'function') window.__psVagasApply(true);
+            return;
+        }
+
+        const pageBtn = e.target.closest('.vagas-page-btn');
+        if (pageBtn) {
+            e.preventDefault();
+            const targetP = parseInt(pageBtn.getAttribute('data-page') || '1', 10);
+            if (!isNaN(targetP) && typeof window.__psVagasSetPage === 'function') {
+                window.__psVagasSetPage(targetP);
+            }
             return;
         }
 
