@@ -301,7 +301,8 @@ $has_logo_dark = (!empty($logo_dark) && file_exists(__DIR__ . '/../assets/upload
 			display: inline-flex;
 			align-items: center;
 			gap: 0.4rem;
-			padding: 0.42rem 0.85rem;
+			height: 36px;
+			padding: 0 0.85rem;
 			border-radius: 0.5rem;
 			font-size: 0.86rem;
 			font-weight: 600;
@@ -310,6 +311,10 @@ $has_logo_dark = (!empty($logo_dark) && file_exists(__DIR__ . '/../assets/upload
 			border: 1px solid var(--bs-border-color);
 			background: transparent;
 			transition: all 0.18s ease;
+		}
+		.ps-auth-link-site .theme-icon-active {
+			margin-top: 0 !important;
+			margin-bottom: 0 !important;
 		}
 		.ps-auth-link-site:hover {
 			color: var(--ps-primary);
@@ -587,7 +592,7 @@ if (function_exists('pronto_render_preloader') && !empty($config)) {
 								       autocomplete="current-password"
 								       placeholder="Digite sua senha"
 								       required>
-								<button type="button" class="input-group-text ps-auth-toggle-pass" id="btnTogglePassword" aria-label="Mostrar ou ocultar senha" title="Mostrar/ocultar senha">
+								<button type="button" class="input-group-text ps-auth-toggle-pass" id="btnTogglePassword" aria-label="Mostrar ou ocultar senha">
 									<i class="bi bi-eye"></i>
 								</button>
 							</div>
