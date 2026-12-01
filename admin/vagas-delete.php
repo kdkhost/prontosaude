@@ -1,39 +1,31 @@
-<?php require_once('header.php'); ?>
-
 <?php
-if(!isset($_REQUEST['id'])) {
-	header('location: logout.php');
-	exit;
-} else {
-	// Check the id is valid or not
-	$statement = $pdo->prepare("SELECT * FROM tbl_trabalhe WHERE id=?");
-	$statement->execute(array($_REQUEST['id']));
-	$total = $statement->rowCount();
-	if( $total == 0 ) {
-		header('location: logout.php');
-		exit;
-	}
+require_once('header.php');
+
+$id = (int)($_REQUEST['id'] ?? 0);
+if ($id <= 0) {
+    while (ob_get_level() > 0) {
+        ob_end_clean();
+    }
+    header('Location: trabalhe-conosco.php');
+    exit;
 }
-?>
 
-<?php
+$statement = $pdo->prepare("SELECT foto FROM tbl_trabalhe WHERE id = ? LIMIT 1");
+$statement->execute([$id]);
+$photo = (string)$statement->fetchColumn();
 
-	// Getting photo ID to unlink from folder
-	$statement = $pdo->prepare("SELECT * FROM tbl_trabalhe WHERE id=?");
-	$statement->execute(array($_REQUEST['id']));
-	$result = $statement->fetchAll(PDO::FETCH_ASSOC);							
-	foreach ($result as $row) {
-		$photo = $row['foto'];
-	}
+if ($photo !== '') {
+    $safe = basename($photo);
+    if ($safe !== '' && is_file('../assets/uploads/' . $safe)) {
+        @unlink('../assets/uploads/' . $safe);
+    }
+}
 
-	// Unlink the photo
-	if($photo!='') {
-		unlink('../assets/uploads/'.$photo);	
-	}
+$statement = $pdo->prepare("DELETE FROM tbl_trabalhe WHERE id = ?");
+$statement->execute([$id]);
 
-	// Delete from tbl_service
-	$statement = $pdo->prepare("DELETE FROM tbl_trabalhe WHERE id=?");
-	$statement->execute(array($_REQUEST['id']));
-
-	header('location: trabalhe-conosco.php');
-?>
+while (ob_get_level() > 0) {
+    ob_end_clean();
+}
+header('Location: trabalhe-conosco.php');
+exit;
