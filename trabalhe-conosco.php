@@ -1,184 +1,262 @@
-<?php include_once 'header.php'; ?>
+<?php
+include_once 'header.php';
 
-<!-- Banner Start -->
+$whats_raw = !empty($contact_phone) ? $contact_phone : '21985831464';
+$whats_clean = preg_replace('/\D/', '', $whats_raw);
+if (strlen($whats_clean) <= 11 && substr($whats_clean, 0, 2) !== '55') {
+    $whats_clean = '55' . $whats_clean;
+}
+
+$is_admin_vagas_preview = function_exists('pronto_is_admin_logged') && pronto_is_admin_logged();
+if ($is_admin_vagas_preview) {
+    $statement = $pdo->prepare("SELECT * FROM tbl_trabalhe ORDER BY status DESC, id DESC");
+} else {
+    $statement = $pdo->prepare("SELECT * FROM tbl_trabalhe WHERE status = 1 ORDER BY id DESC");
+}
+$statement->execute();
+$vagas = $statement->fetchAll(PDO::FETCH_ASSOC);
+$total_vagas = count($vagas);
+
+$vagaPlainText = function ($raw) {
+    $spaced = str_ireplace(['<br>', '<br/>', '<br />', '</p>', '</li>', '</h1>', '</h2>', '</h3>', '</div>'], ' ', (string)($raw ?? ''));
+    $plain = trim(html_entity_decode(strip_tags($spaced), ENT_QUOTES, 'UTF-8'));
+    $plain = preg_replace('/\s+/u', ' ', $plain);
+    return ($plain === '0') ? '' : trim($plain);
+};
+
+$modais_vagas = [];
+?>
+
+<!-- Banner Superior Padronizado -->
 <div class="page-banner" style="background-image: url(<?= BASE_URL; ?>assets/uploads/department-1.png);">
-	<div class="overlay"></div>
-	<div class="container">
-		<div class="row">
-			<div class="col-md-12">
-				<div class="banner-text">
-					<h1>Trabalhe Conosco</h1>
-					<p>Faça parte de uma equipe comprometida com a excelência, o acolhimento e a saúde integrada.</p>
-				</div>
-			</div>
-		</div>
-	</div>
+    <div class="overlay"></div>
+    <div class="container">
+        <div class="row">
+            <div class="col-md-12 text-center">
+                <div class="banner-text">
+                    <span class="ps-section-badge mb-2"><i class="fas fa-briefcase"></i> Carreiras &amp; Oportunidades</span>
+                    <h1 class="mt-2 mb-2">Trabalhe Conosco</h1>
+                    <p>Faça parte de uma equipe comprometida com a excelência médica, o acolhimento humanizado e a saúde integrada.</p>
+                </div>
+            </div>
+        </div>
+    </div>
 </div>
-<!-- Banner End -->
 
-<!-- Vagas Section Start -->
-<section class="service-v1" style="padding: 70px 0;">
-	<div class="container">
-		<div class="row">
-			<div class="col-md-12">
-				<div class="heading">
-					<h2>Oportunidades em Aberto</h2>
-					<p>Confira as vagas disponíveis em nossa rede e envie sua candidatura para crescer profissionalmente conosco.</p>
-				</div>
-			</div>
-		</div>
+<!-- Seção Principal de Vagas -->
+<section class="ps-foco-services section-servicos" style="padding: 50px 0;">
+    <div class="container" style="max-width: 1240px;">
+        <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4 pb-3 border-bottom" style="border-color: rgba(10, 107, 116, 0.12) !important;">
+            <div>
+                <span class="fw-bold text-uppercase small d-block mb-1" style="color: var(--ps-primary); letter-spacing: 0.05em;">Junte-se à nossa rede</span>
+                <h2 class="h3 fw-bold mb-1" style="color: var(--ps-title);">Oportunidades em Aberto</h2>
+                <p class="small mb-0 text-muted">Confira as vagas disponíveis na Pronto Saúde e envie sua candidatura para crescer conosco.</p>
+            </div>
+            <div>
+                <span class="badge rounded-pill px-3 py-2 fw-semibold" style="background: rgba(10, 107, 116, 0.1); color: var(--ps-primary); font-size: 0.82rem;">
+                    <i class="fas fa-user-tie me-1"></i>
+                    <?= $total_vagas === 1 ? '1 oportunidade listada' : $total_vagas . ' oportunidades listadas'; ?>
+                </span>
+            </div>
+        </div>
 
-		<?php
-			$is_admin_vagas_preview = function_exists('pronto_is_admin_logged') && pronto_is_admin_logged();
-			if ($is_admin_vagas_preview) {
-				$statement = $pdo->prepare("SELECT * FROM tbl_trabalhe ORDER BY status DESC, id DESC");
-			} else {
-				$statement = $pdo->prepare("SELECT * FROM tbl_trabalhe WHERE status=1 ORDER BY id DESC");
-			}
-			$statement->execute();
-			$vagas = $statement->fetchAll(PDO::FETCH_ASSOC);
-			$total_vagas = count($vagas);
-		?>
+        <?php if ($total_vagas > 0): ?>
+            <div class="row g-4">
+                <?php foreach ($vagas as $row):
+                    $vaga_id     = (int)$row['id'];
+                    $vaga_aberta = ((int)($row['status'] ?? 0) === 1);
+                    if (!$vaga_aberta && $is_admin_vagas_preview && function_exists('pronto_set_admin_preview_notice') && empty($GLOBALS['ps_admin_preview_notice'])) {
+                        pronto_set_admin_preview_notice('Exibindo vagas pausadas no Modo Preview do Administrador.');
+                    }
 
-		<div class="row">
-			<?php if($total_vagas > 0): ?>
-				<?php foreach ($vagas as $row): 
-					$vaga_aberta = ((int)($row['status'] ?? 0) === 1);
-					$foto_vaga = (!empty($row['foto']) && file_exists('assets/uploads/' . $row['foto'])) 
-								 ? BASE_URL . 'assets/uploads/' . $row['foto'] 
-								 : BASE_URL . 'assets/images/sem-foto.gif';
-					$salario_clean = trim(strip_tags((string)($row['salario'] ?? '')));
-					$local_clean   = trim(strip_tags((string)($row['local'] ?? '')));
-					$salario_text  = ($salario_clean !== '') ? htmlspecialchars($salario_clean) : 'A Combinar';
-					$whats_text    = urlencode("Olá! Gostaria de me candidatar para a vaga de: *" . $row['titulo'] . "* anunciada no site da Pronto Saúde.");
-				?>
-				<div class="col-sm-6 col-md-4">
-					<div class="service-card-box h-100" style="margin-bottom: 30px;">
-						<div class="photo" style="background-image:url(<?= $foto_vaga; ?>); height: 200px; position: relative;">
-							<span class="service-card-price-badge" style="background: <?= $vaga_aberta ? 'rgba(16, 185, 129, 0.95)' : 'rgba(245, 158, 11, 0.95)'; ?>;">
-								<i class="fa fa-briefcase me-1"></i> <?= $vaga_aberta ? 'Vaga Aberta' : 'Pausada (Preview Admin)'; ?>
-							</span>
-						</div>
-						<div class="text">
-							<h3><?= htmlspecialchars($row['titulo']); ?></h3>
-							
-							<?php if($local_clean !== ''): ?>
-								<p style="margin-bottom: 6px; font-size: 0.88rem; color: #64748b;">
-									<i class="fa fa-map-marker text-primary" style="margin-right: 5px;"></i> <?= htmlspecialchars($local_clean); ?>
-								</p>
-							<?php endif; ?>
+                    $foto_file = basename((string)($row['foto'] ?? ''));
+                    if ($foto_file !== '' && is_file(__DIR__ . '/assets/uploads/' . $foto_file)) {
+                        $foto_vaga = BASE_URL . 'assets/uploads/' . rawurlencode($foto_file) . '?v=' . (@filemtime(__DIR__ . '/assets/uploads/' . $foto_file) ?: time());
+                    } elseif (is_file(__DIR__ . '/assets/uploads/vagas/sem-foto.gif')) {
+                        $foto_vaga = BASE_URL . 'assets/uploads/vagas/sem-foto.gif';
+                    } else {
+                        $foto_vaga = BASE_URL . 'assets/uploads/department-1.png';
+                    }
 
-							<?php if(!empty($row['carga'])): ?>
-								<p style="margin-bottom: 6px; font-size: 0.88rem; color: #64748b;">
-									<i class="fa fa-clock-o text-primary" style="margin-right: 5px;"></i> <?= htmlspecialchars($row['carga']); ?>
-								</p>
-							<?php endif; ?>
+                    $titulo_fmt  = trim((string)($row['titulo'] ?? '')) ?: 'Oportunidade Pronto Saúde';
+                    $local_fmt   = $vagaPlainText($row['local'] ?? '') ?: 'Rede Pronto Saúde';
+                    $carga_fmt   = $vagaPlainText($row['carga'] ?? '') ?: 'A combinar';
+                    $horario_fmt = $vagaPlainText($row['horario'] ?? '');
+                    $salario_fmt = $vagaPlainText($row['salario'] ?? '') ?: 'A Combinar';
+                    $req_plain   = $vagaPlainText($row['requisitos'] ?? '');
+                    $benef_plain = $vagaPlainText($row['beneficios'] ?? '');
+                    $det_plain   = $vagaPlainText($row['detalhes'] ?? '');
 
-							<p style="margin-bottom: 15px; font-size: 0.88rem; color: #64748b;">
-								<i class="fa fa-money text-success" style="margin-right: 5px;"></i> Salário: <strong><?= $salario_text; ?></strong>
-							</p>
+                    $whats_text = urlencode('Olá! Gostaria de me candidatar para a vaga de: *' . $titulo_fmt . '* anunciada no site da Pronto Saúde.');
+                    $modal_id   = 'modalVaga-' . $vaga_id;
+                ?>
+                <div class="col-md-6 col-lg-4">
+                    <article class="ps-service-card-modern ps-vaga-card">
+                        <div class="ps-service-thumb">
+                            <img src="<?= htmlspecialchars($foto_vaga, ENT_QUOTES, 'UTF-8'); ?>" alt="<?= htmlspecialchars($titulo_fmt, ENT_QUOTES, 'UTF-8'); ?>" loading="lazy" decoding="async">
+                            <span class="ps-service-price-tag <?= $vaga_aberta ? 'ps-vaga-badge-open' : 'ps-vaga-badge-paused'; ?>">
+                                <i class="fas fa-briefcase me-1"></i> <?= $vaga_aberta ? 'Vaga Aberta' : 'Pausada (Só Admin)'; ?>
+                            </span>
+                        </div>
+                        <div class="ps-service-body">
+                            <h3 class="ps-service-title mb-2"><?= htmlspecialchars($titulo_fmt, ENT_QUOTES, 'UTF-8'); ?></h3>
 
-							<p class="button" style="display: flex; gap: 8px;">
-								<button type="button" class="btn btn-outline-primary w-100" data-toggle="modal" data-target="#modalVaga-<?= $row['id']; ?>" style="border-radius: 8px; font-weight: 600; padding: 10px;">
-									<i class="fa fa-info-circle me-1"></i> Detalhes
-								</button>
-								<a href="https://wa.me/+5521985831464?text=<?= $whats_text; ?>" target="_blank" rel="noopener noreferrer" class="btn btn-success w-100" style="border-radius: 8px; font-weight: 700; padding: 10px; background: #25d366; border: none;">
-									<i class="fa fa-whatsapp me-1"></i> Candidatar
-								</a>
-							</p>
-						</div>
-					</div>
+                            <span class="ps-vaga-salary-pill">
+                                <i class="fas fa-money-bill-wave"></i>
+                                <?= htmlspecialchars(mb_strimwidth($salario_fmt, 0, 34, '...'), ENT_QUOTES, 'UTF-8'); ?>
+                            </span>
 
-					<!-- Modal Detalhes da Vaga -->
-					<div class="modal fade" id="modalVaga-<?= $row['id']; ?>" tabindex="-1" role="dialog" aria-labelledby="modalLabel-<?= $row['id']; ?>" aria-hidden="true">
-						<div class="modal-dialog modal-lg" role="document">
-							<div class="modal-content" style="border-radius: 16px; overflow: hidden; border: none; box-shadow: 0 20px 40px rgba(0,0,0,0.25);">
-								<div class="modal-header" style="background: linear-gradient(135deg, #075259, #0a6b74); color: #ffffff; padding: 18px 24px;">
-									<h4 class="modal-title font-weight-bold" id="modalLabel-<?= $row['id']; ?>" style="color: #ffffff; margin: 0;">
-										<i class="fa fa-briefcase me-2"></i> <?= htmlspecialchars($row['titulo']); ?>
-									</h4>
-									<button type="button" class="close" data-dismiss="modal" aria-label="Fechar" style="color: #ffffff; opacity: 0.85; font-size: 28px; line-height: 1;">
-										<span aria-hidden="true">&times;</span>
-									</button>
-								</div>
-								<div class="modal-body" style="padding: 28px 24px; font-size: 0.95rem; line-height: 1.7;">
-									<?php if(!empty($row['requisitos'])): ?>
-										<div class="mb-4">
-											<h5 class="text-primary font-weight-bold" style="color: #0a6b74;"><i class="fa fa-check-square-o me-2"></i> Requisitos</h5>
-											<div><?= nl2br($row['requisitos']); ?></div>
-										</div>
-									<?php endif; ?>
+                            <ul class="ps-vaga-meta-list">
+                                <li>
+                                    <i class="fas fa-map-marker-alt text-danger"></i>
+                                    <span><?= htmlspecialchars(mb_strimwidth($local_fmt, 0, 54, '...'), ENT_QUOTES, 'UTF-8'); ?></span>
+                                </li>
+                                <li>
+                                    <i class="fas fa-clock text-primary"></i>
+                                    <span><?= htmlspecialchars(mb_strimwidth($carga_fmt, 0, 48, '...'), ENT_QUOTES, 'UTF-8'); ?></span>
+                                </li>
+                                <?php if ($horario_fmt !== ''): ?>
+                                    <li>
+                                        <i class="fas fa-calendar-alt text-info"></i>
+                                        <span><?= htmlspecialchars(mb_strimwidth($horario_fmt, 0, 44, '...'), ENT_QUOTES, 'UTF-8'); ?></span>
+                                    </li>
+                                <?php endif; ?>
+                            </ul>
 
-									<?php if(!empty($row['beneficios'])): ?>
-										<div class="mb-4">
-											<h5 class="text-primary font-weight-bold" style="color: #0a6b74;"><i class="fa fa-gift me-2"></i> Benefícios Oferecidos</h5>
-											<div><?= nl2br($row['beneficios']); ?></div>
-										</div>
-									<?php endif; ?>
+                            <?php if ($req_plain !== ''): ?>
+                                <p class="ps-vaga-summary"><?= htmlspecialchars(mb_strimwidth($req_plain, 0, 130, '...'), ENT_QUOTES, 'UTF-8'); ?></p>
+                            <?php endif; ?>
 
-									<div class="row pt-3" style="border-top: 1px solid #e2e8f0;">
-										<div class="col-sm-4 mb-2">
-											<strong class="text-muted d-block small uppercase">Carga Horária:</strong>
-											<span><?= !empty($row['carga']) ? htmlspecialchars($row['carga']) : 'A combinar'; ?></span>
-										</div>
-										<div class="col-sm-4 mb-2">
-											<strong class="text-muted d-block small uppercase">Salário:</strong>
-											<span class="text-success font-weight-bold"><?= $salario_text; ?></span>
-										</div>
-										<div class="col-sm-4 mb-2">
-											<strong class="text-muted d-block small uppercase">Localidade:</strong>
-											<span><?= !empty($row['local']) ? htmlspecialchars($row['local']) : 'Rede Pronto Saúde'; ?></span>
-										</div>
-									</div>
-								</div>
-								<div class="modal-footer" style="background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 14px 24px;">
-									<button type="button" class="btn btn-secondary" data-dismiss="modal" style="border-radius: 8px;">Fechar</button>
-									<a href="https://wa.me/+5521985831464?text=<?= $whats_text; ?>" target="_blank" rel="noopener noreferrer" class="btn btn-success" style="border-radius: 8px; font-weight: 700; background: #25d366; border: none;">
-										<i class="fa fa-whatsapp me-1"></i> Enviar Candidatura via WhatsApp
-									</a>
-								</div>
-							</div>
-						</div>
-					</div>
+                            <div class="ps-vaga-actions">
+                                <button type="button" class="ps-vaga-btn-details" data-bs-toggle="modal" data-bs-target="#<?= $modal_id; ?>">
+                                    <i class="fas fa-info-circle"></i> Detalhes
+                                </button>
+                                <a href="https://wa.me/<?= $whats_clean; ?>?text=<?= $whats_text; ?>" target="_blank" rel="noopener noreferrer" class="ps-vaga-btn-apply">
+                                    <i class="fab fa-whatsapp"></i> Candidatar
+                                </a>
+                            </div>
+                        </div>
+                    </article>
+                </div>
+                <?php
+                ob_start();
+                ?>
+                <div class="modal fade ps-vaga-modal" id="<?= $modal_id; ?>" tabindex="-1" aria-labelledby="modalLabel-<?= $vaga_id; ?>" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h4 class="modal-title fw-bold mb-0 fs-5 text-white d-flex align-items-center gap-2" id="modalLabel-<?= $vaga_id; ?>">
+                                    <i class="fas fa-briefcase"></i>
+                                    <span><?= htmlspecialchars($titulo_fmt, ENT_QUOTES, 'UTF-8'); ?></span>
+                                </h4>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                            </div>
+                            <div class="modal-body p-4">
+                                <div class="row g-2 mb-4">
+                                    <div class="col-sm-6 col-lg-3">
+                                        <div class="ps-vaga-modal-meta h-100">
+                                            <span class="d-block small text-muted text-uppercase fw-semibold" style="font-size: 0.7rem;">Localidade</span>
+                                            <strong class="small d-block mt-1"><?= htmlspecialchars($local_fmt, ENT_QUOTES, 'UTF-8'); ?></strong>
+                                        </div>
+                                    </div>
+                                    <div class="col-sm-6 col-lg-3">
+                                        <div class="ps-vaga-modal-meta h-100">
+                                            <span class="d-block small text-muted text-uppercase fw-semibold" style="font-size: 0.7rem;">Carga Horária</span>
+                                            <strong class="small d-block mt-1"><?= htmlspecialchars($carga_fmt, ENT_QUOTES, 'UTF-8'); ?></strong>
+                                        </div>
+                                    </div>
+                                    <div class="col-sm-6 col-lg-3">
+                                        <div class="ps-vaga-modal-meta h-100">
+                                            <span class="d-block small text-muted text-uppercase fw-semibold" style="font-size: 0.7rem;">Horário</span>
+                                            <strong class="small d-block mt-1"><?= $horario_fmt !== '' ? htmlspecialchars($horario_fmt, ENT_QUOTES, 'UTF-8') : 'A combinar'; ?></strong>
+                                        </div>
+                                    </div>
+                                    <div class="col-sm-6 col-lg-3">
+                                        <div class="ps-vaga-modal-meta h-100">
+                                            <span class="d-block small text-muted text-uppercase fw-semibold" style="font-size: 0.7rem;">Remuneração</span>
+                                            <strong class="small d-block mt-1 text-success"><?= htmlspecialchars($salario_fmt, ENT_QUOTES, 'UTF-8'); ?></strong>
+                                        </div>
+                                    </div>
+                                </div>
 
-				</div>
-				<?php endforeach; ?>
-			<?php else: ?>
-				<div class="col-md-12 text-center" style="margin-bottom: 40px;">
-					<div class="p-5 ps-page-content-box">
-						<i class="fa fa-briefcase text-muted" style="font-size: 48px; opacity: 0.5; margin-bottom: 16px;"></i>
-						<h4>No momento não há vagas abertas para preenchimento imediato.</h4>
-						<p class="text-muted">Mesmo assim, adoraríamos conhecer o seu talento! Cadastre seu currículo em nosso banco de talentos abaixo.</p>
-					</div>
-				</div>
-			<?php endif; ?>
+                                <?php if ($req_plain !== ''): ?>
+                                    <div class="mb-4">
+                                        <h5 class="ps-vaga-modal-section-title"><i class="fas fa-check-square"></i> Requisitos &amp; Atribuições</h5>
+                                        <div class="ps-vaga-modal-richtext"><?= nl2br((string)$row['requisitos']); ?></div>
+                                    </div>
+                                <?php endif; ?>
 
-			<!-- Card Envio Espontâneo -->
-			<div class="col-md-12">
-				<div style="background: linear-gradient(135deg, #075259, #0a6b74); border-radius: 16px; padding: 40px 30px; color: #ffffff; box-shadow: 0 10px 30px rgba(10, 107, 116, 0.25);">
-					<div class="row align-items-center">
-						<div class="col-md-8">
-							<h3 style="color: #ffffff; margin-top: 0; font-weight: 700;">Envie seu Currículo para o Banco de Talentos</h3>
-							<p style="color: rgba(255,255,255,0.9); font-size: 1.05rem; margin-bottom: 0;">
-								Estamos em constante expansão e sempre abertos a novos profissionais médicos, odontológicos, assistenciais e administrativos.<br>
-								Encaminhe seu currículo atualizado com pretensão para: 
-								<a href="mailto:supervisao@prontosauderj.com.br" style="color: #92fe9d; font-weight: 700; text-decoration: underline;">
-									supervisao@prontosauderj.com.br
-								</a>
-							</p>
-						</div>
-						<div class="col-md-4 text-center" style="margin-top: 15px;">
-							<a href="mailto:supervisao@prontosauderj.com.br?subject=Envio%20de%20Currículo%20-%20Banco%20de%20Talentos%20Pronto%20Saúde" class="btn btn-light" style="padding: 13px 26px; border-radius: 50px; font-weight: 700; color: #0a6b74; box-shadow: 0 4px 15px rgba(0,0,0,0.2);">
-								<i class="fa fa-envelope-o me-1"></i> Enviar por E-mail
-							</a>
-						</div>
-					</div>
-				</div>
-			</div>
+                                <?php if ($benef_plain !== ''): ?>
+                                    <div class="mb-4">
+                                        <h5 class="ps-vaga-modal-section-title"><i class="fas fa-gift"></i> Benefícios Oferecidos</h5>
+                                        <div class="ps-vaga-modal-richtext"><?= nl2br((string)$row['beneficios']); ?></div>
+                                    </div>
+                                <?php endif; ?>
 
-		</div>
-	</div>
+                                <?php if ($det_plain !== ''): ?>
+                                    <div class="mb-0">
+                                        <h5 class="ps-vaga-modal-section-title"><i class="fas fa-info-circle"></i> Observações Complementares</h5>
+                                        <div class="ps-vaga-modal-richtext"><?= nl2br((string)$row['detalhes']); ?></div>
+                                    </div>
+                                <?php endif; ?>
+                            </div>
+                            <div class="modal-footer bg-light border-top py-3 px-4">
+                                <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Fechar</button>
+                                <a href="https://wa.me/<?= $whats_clean; ?>?text=<?= $whats_text; ?>" target="_blank" rel="noopener noreferrer" class="ps-vaga-btn-apply px-4 py-2" style="flex: 0 1 auto;">
+                                    <i class="fab fa-whatsapp"></i> Enviar Candidatura via WhatsApp
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <?php
+                $modais_vagas[] = ob_get_clean();
+                endforeach; ?>
+            </div>
+        <?php else: ?>
+            <div class="ps-page-content-box text-center py-5 px-4">
+                <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-3" style="width: 72px; height: 72px; background: rgba(10, 107, 116, 0.1); color: var(--ps-primary);">
+                    <i class="fas fa-briefcase fs-2"></i>
+                </div>
+                <h3 class="h4 fw-bold mb-2">No momento não há vagas abertas para preenchimento imediato</h3>
+                <p class="text-muted mx-auto mb-0" style="max-width: 560px;">
+                    Mesmo assim, adoraríamos conhecer o seu perfil profissional! Envie seu currículo para o nosso Banco de Talentos logo abaixo e participe das próximas seleções.
+                </p>
+            </div>
+        <?php endif; ?>
+
+        <!-- Banco de Talentos -->
+        <div class="ps-talent-banner mt-5">
+            <div class="row align-items-center g-4">
+                <div class="col-lg-8">
+                    <span class="ps-talent-pill mb-3">
+                        <i class="fas fa-paper-plane text-success"></i> Banco de Talentos Pronto Saúde
+                    </span>
+                    <h3 class="h3 fw-bold text-white mb-2">Envie seu Currículo para Nossa Equipe</h3>
+                    <p class="mb-3" style="color: rgba(255, 255, 255, 0.88); font-size: 0.98rem; line-height: 1.6;">
+                        Estamos em constante expansão e sempre abertos a novos profissionais médicos, odontológicos, assistenciais e administrativos.
+                        Encaminhe seu currículo atualizado com o cargo de interesse para:
+                        <a href="mailto:supervisao@prontosauderj.com.br" class="fw-bold text-decoration-underline" style="color: #87cca4;">supervisao@prontosauderj.com.br</a>
+                    </p>
+                    <div class="d-flex flex-wrap gap-2">
+                        <span class="ps-talent-pill"><i class="fas fa-user-md"></i> Médicos &amp; Especialistas</span>
+                        <span class="ps-talent-pill"><i class="fas fa-notes-medical"></i> Enfermagem &amp; Exames</span>
+                        <span class="ps-talent-pill"><i class="fas fa-headset"></i> Recepção &amp; Administrativo</span>
+                    </div>
+                </div>
+                <div class="col-lg-4 text-lg-end text-center">
+                    <a href="mailto:supervisao@prontosauderj.com.br?subject=Envio%20de%20Curr%C3%ADculo%20-%20Banco%20de%20Talentos%20Pronto%20Sa%C3%BAde" class="ps-talent-email-btn">
+                        <i class="fas fa-envelope"></i> Enviar Currículo por E-mail
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
 </section>
-<!-- Vagas Section End -->
 
-<?php include_once 'footer.php'; ?>
+<?php
+if (!empty($modais_vagas)) {
+    echo implode("\n", $modais_vagas);
+}
+include_once 'footer.php';
+?>
