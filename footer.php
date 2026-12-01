@@ -80,12 +80,9 @@ if (strlen($whats_clean) <= 11) {
                         <i class="fas fa-phone-alt me-2" style="color: var(--ps-accent);"></i> <?= htmlspecialchars($contact_phone); ?>
                     </div>
                 <?php endif; ?>
-                <div class="small text-secondary mb-3">
+                <div class="small text-secondary mb-0">
                     <i class="fas fa-clock me-2" style="color: var(--ps-accent);"></i> Seg a Sex: 07h às 19h | Sáb: 07h às 13h
                 </div>
-                <a href="https://wa.me/<?= $whats_clean; ?>?text=<?= urlencode('Olá! Gostaria de agendar uma consulta na Pronto Saúde.'); ?>" target="_blank" rel="noopener noreferrer" class="btn btn-sm w-100 fw-bold" style="background: var(--ps-secondary); color: #fff;">
-                    <i class="fab fa-whatsapp me-1"></i> Falar no WhatsApp
-                </a>
             </div>
         </div>
 
