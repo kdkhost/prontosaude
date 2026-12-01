@@ -937,19 +937,19 @@ try {
 <section class="section-cta-atendimento py-4" style="background: linear-gradient(135deg, var(--ps-primary-dark) 0%, var(--ps-primary) 100%); color: #fff;">
     <div class="container">
         <div class="row align-items-center justify-content-between g-3">
-            <div class="col-lg-8 text-center text-lg-start">
+            <div class="col-lg-7 text-center text-lg-start">
                 <span class="badge rounded-pill px-3 py-1 text-white fw-bold mb-2" style="background: rgba(255,255,255,0.18); font-size: 0.76rem;">
                     <i class="fas fa-headset me-1"></i> CANAL DIRETO COM A RECEPÇÃO
                 </span>
                 <h3 class="fw-bold mb-1 text-white">Precisa de atendimento ou deseja tirar dúvidas?</h3>
                 <p class="mb-0 text-white-50 small">Nossa equipe está disponível de segunda a sábado para cuidar de você e sua família.</p>
             </div>
-            <div class="col-lg-4 text-center text-lg-end">
-                <div class="d-flex flex-wrap justify-content-center justify-content-lg-end gap-2">
-                    <a href="<?= BASE_URL; ?>page/contato" class="btn btn-light fw-bold px-3 py-2 rounded-pill small" style="color: var(--ps-primary);">
+            <div class="col-lg-5 text-center text-lg-end">
+                <div class="d-flex flex-wrap flex-sm-nowrap justify-content-center justify-content-lg-end align-items-center gap-2">
+                    <a href="<?= BASE_URL; ?>page/contato" class="btn btn-light fw-bold px-3 py-2 rounded-pill small text-nowrap d-inline-flex align-items-center" style="color: var(--ps-primary);">
                         <i class="fas fa-envelope me-1"></i> Página de Contato
                     </a>
-                    <a href="https://wa.me/<?= $whats_clean; ?>?text=<?= urlencode('Olá! Gostaria de agendar um atendimento na Pronto Saúde.'); ?>" target="_blank" rel="noopener noreferrer" class="btn btn-success fw-bold px-3 py-2 rounded-pill small" style="background: #10b981; border: none;">
+                    <a href="https://wa.me/<?= $whats_clean; ?>?text=<?= urlencode('Olá! Gostaria de agendar um atendimento na Pronto Saúde.'); ?>" target="_blank" rel="noopener noreferrer" class="btn btn-success fw-bold px-3 py-2 rounded-pill small text-nowrap d-inline-flex align-items-center" style="background: #10b981; border: none;">
                         <i class="fab fa-whatsapp me-1"></i> Chamar no WhatsApp
                     </a>
                 </div>
