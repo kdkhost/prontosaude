@@ -375,6 +375,22 @@ $(function () {
                 $progressCircle.css('strokeDashoffset', circleCircumference * (1 - progress));
             }
 
+            // Garante que os botões flutuantes fiquem sempre acima da barra de créditos do rodapé
+            var baseWaBottom = 84;
+            var footerBottomEl = document.querySelector('.foco-footer-bottom');
+            if (footerBottomEl) {
+                var fRect = footerBottomEl.getBoundingClientRect();
+                var visibleCreditsHeight = window.innerHeight - fRect.top;
+                if (visibleCreditsHeight > 0) {
+                    baseWaBottom = Math.max(84, Math.ceil(visibleCreditsHeight) + 14);
+                }
+            }
+            var $waFloat = $('.foco-whatsapp-float');
+            if ($waFloat.length) {
+                $waFloat.css('bottom', baseWaBottom + 'px');
+            }
+            $btnTopo.css('bottom', (baseWaBottom + 72) + 'px');
+
             var popupAberto = $popupSupport.length && $popupSupport.hasClass('show');
             if (scrollTop > 180 && !popupAberto) {
                 $btnTopo.addClass('visible');

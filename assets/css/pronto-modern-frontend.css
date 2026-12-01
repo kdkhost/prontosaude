@@ -1202,12 +1202,13 @@ body.ps-foco-body {
    ============================================================================== */
 .foco-whatsapp-float {
     position: fixed;
-    bottom: 24px;
-    right: 24px;
+    bottom: 84px;
+    right: 18px;
     z-index: 1050;
     display: flex;
     align-items: center;
     justify-content: center;
+    transition: bottom 0.2s ease;
 }
 .btn-whatsapp-pulse {
     width: 60px;
@@ -1248,11 +1249,13 @@ body.ps-foco-body {
     bottom: 74px;
     right: 0;
     width: 320px;
+    max-height: calc(100vh - 180px);
     background: #ffffff;
     border-radius: 16px;
     box-shadow: 0 16px 45px rgba(7, 24, 34, 0.22);
     border: 1px solid var(--ps-border);
-    overflow: hidden;
+    overflow-y: auto;
+    overflow-x: hidden;
     display: none;
     animation: psFadeInUp 0.3s ease;
 }
@@ -1298,8 +1301,8 @@ body.ps-foco-body {
 
 .btn-voltar-topo {
     position: fixed;
-    bottom: 98px;
-    right: 35px;
+    bottom: 156px;
+    right: 29px;
     width: 38px;
     height: 38px;
     background: rgba(255, 255, 255, 0.94);
