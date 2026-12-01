@@ -1,70 +1,349 @@
-<?php require_once('header.php'); ?>
+<?php
+require_once('header.php');
+require_once(__DIR__ . '/inc/advertisement_admin_helper.php');
 
-<div class="app-content-header">
-	<div class="container-fluid">
-		<div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
-			<div>
-				<h3 class="mb-1 fw-bold">Visualizar Banner Publicitário (Após Categorias da Home)</h3>
-				<ol class="breadcrumb mb-0 small">
-					<li class="breadcrumb-item"><a href="index.php"><i class="bi bi-house-door"></i> Início</a></li>
-					<li class="breadcrumb-item active" aria-current="page">Visualizar Banner Publicitário (Após Categorias da Home)</li>
-				</ol>
-			</div>
-			<div class="d-flex flex-wrap align-items-center gap-2">
-				<a href="advertisement-category-add.php" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg"></i> Adicionar Novo</a>
-			</div>
-		</div>
-	</div>
+pronto_adv_ensure_columns($pdo, 'tbl_advertisement_category');
+
+// Endpoint AJAX para exclusão rápida e segura
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'delete_category_ad') {
+    while (ob_get_level() > 0) {
+        ob_end_clean();
+    }
+    header('Content-Type: application/json; charset=utf-8');
+
+    $id = (int)($_POST['id'] ?? 0);
+    if ($id <= 0) {
+        echo json_encode(['status' => 'error', 'message' => 'Identificador inválido.']);
+        exit;
+    }
+
+    try {
+        $st = $pdo->prepare("SELECT adv_photo FROM tbl_advertisement_category WHERE adv_id = ? LIMIT 1");
+        $st->execute([$id]);
+        $photo = (string)$st->fetchColumn();
+
+        if ($photo !== '') {
+            pronto_adv_delete_file($photo);
+        }
+
+        $del = $pdo->prepare("DELETE FROM tbl_advertisement_category WHERE adv_id = ?");
+        $del->execute([$id]);
+
+        echo json_encode(['status' => 'success', 'message' => 'Banner de categoria removido com sucesso!']);
+    } catch (Exception $e) {
+        echo json_encode(['status' => 'error', 'message' => 'Erro ao excluir banner: ' . $e->getMessage()]);
+    }
+    exit;
+}
+
+$ads = [];
+try {
+    $ads = $pdo->query("SELECT * FROM tbl_advertisement_category ORDER BY adv_id DESC")->fetchAll(PDO::FETCH_ASSOC);
+} catch (Exception $e) {}
+
+$total_ads  = count($ads);
+$total_show = 0;
+$total_hide = 0;
+
+foreach ($ads as $ad) {
+    $st = (($ad['adv_status'] ?? 'Show') === 'Hide') ? 'Hide' : 'Show';
+    if ($st === 'Show') {
+        $total_show++;
+    } else {
+        $total_hide++;
+    }
+}
+?>
+
+<div class="app-content-header pb-2 mb-3 border-bottom">
+    <div class="container-fluid">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+            <div>
+                <h3 class="mb-1 fw-bold text-body">
+                    <i class="bi bi-megaphone text-primary me-2"></i>Banners Publicitários (Categorias &amp; Faixas)
+                </h3>
+                <ol class="breadcrumb mb-0 small">
+                    <li class="breadcrumb-item"><a href="index.php" class="text-decoration-none"><i class="bi bi-house-door"></i> Início</a></li>
+                    <li class="breadcrumb-item"><a href="advertisement-home.php" class="text-decoration-none">Publicidades</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Categorias</li>
+                </ol>
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <a href="../index.php" target="_blank" rel="noopener" class="btn btn-outline-info btn-sm rounded-pill px-3 shadow-sm">
+                    <i class="bi bi-box-arrow-up-right me-1"></i> Ver no Site
+                </a>
+                <a href="advertisement-category-add.php" class="btn btn-primary btn-sm rounded-pill px-3 shadow-sm">
+                    <i class="bi bi-plus-lg me-1"></i> Novo Banner de Categoria
+                </a>
+            </div>
+        </div>
+    </div>
 </div>
-
 
 <div class="app-content">
-<div class="container-fluid">
-
-  <div class="row">
-    <div class="col-md-12">
-
-
-      <div class="card card-outline card-primary shadow-sm mb-4">
-        
-        <div class="card-body table-responsive">
-          <table id="example1" class="table table-hover table-striped align-middle w-100">
-			<thead>
-			    <tr>
-			        <th width="70">SL</th>
-			        <th width="150">Foto</th>
-			        <th>URL</th>
-			        <th width="140">Ação</th>
-			    </tr>
-			</thead>
-            <tbody>
-
-            	<?php
-            	$i=0;
-            	$statement = $pdo->prepare("SELECT * FROM tbl_advertisement_category ORDER BY adv_id ASC");
-            	$statement->execute();
-            	$result = $statement->fetchAll(PDO::FETCH_ASSOC);							
-            	foreach ($result as $row) {
-            		$i++;
-	            	?>
-	                <tr>
-	                    <td><?php echo $i; ?></td>
-	                    <td><img class="rounded border object-fit-cover" src="../assets/uploads/<?php echo $row['adv_photo']; ?>" width="140"></td>
-	                    <td><?php echo $row['adv_url']; ?></td>
-	                    <td class="text-nowrap"><div class="d-flex flex-wrap gap-1"><a href="advertisement-category-edit.php?id=<?php echo $row['adv_id']; ?>" class="btn btn-primary btn-sm"><i class="bi bi-pencil-square"></i> Editar</a>
-	                        <a href="#" class="btn btn-danger btn-sm" data-href="advertisement-category-delete.php?id=<?php echo $row['adv_id']; ?>" data-target="#confirm-delete"><i class="bi bi-trash3"></i> Excluir</a></div></td>
-	                </tr>
-	                <?php
-            	}
-            	?>
-            </tbody>
-          </table>
+    <div class="container-fluid">
+        <!-- KPIs -->
+        <div class="row g-3 mb-4">
+            <div class="col-6 col-xl-3">
+                <div class="card border-0 shadow-sm rounded-4 h-100">
+                    <div class="card-body p-3 d-flex align-items-center justify-content-between">
+                        <div>
+                            <span class="small text-uppercase fw-semibold text-body-secondary d-block mb-1" style="font-size: 0.72rem;">Total Cadastrado</span>
+                            <h3 class="mb-0 fw-bold text-body" id="kpiCategoryTotal"><?= $total_ads; ?></h3>
+                        </div>
+                        <span class="rounded-3 bg-primary-subtle text-primary d-inline-flex align-items-center justify-content-center" style="width: 44px; height: 44px;">
+                            <i class="bi bi-images fs-5"></i>
+                        </span>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-xl-3">
+                <div class="card border-0 shadow-sm rounded-4 h-100">
+                    <div class="card-body p-3 d-flex align-items-center justify-content-between">
+                        <div>
+                            <span class="small text-uppercase fw-semibold text-body-secondary d-block mb-1" style="font-size: 0.72rem;">Exibindo no Site</span>
+                            <h3 class="mb-0 fw-bold text-success" id="kpiCategoryShow"><?= $total_show; ?></h3>
+                        </div>
+                        <span class="rounded-3 bg-success-subtle text-success d-inline-flex align-items-center justify-content-center" style="width: 44px; height: 44px;">
+                            <i class="bi bi-eye fs-5"></i>
+                        </span>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-xl-3">
+                <div class="card border-0 shadow-sm rounded-4 h-100">
+                    <div class="card-body p-3 d-flex align-items-center justify-content-between">
+                        <div>
+                            <span class="small text-uppercase fw-semibold text-body-secondary d-block mb-1" style="font-size: 0.72rem;">Ocultos / Pausados</span>
+                            <h3 class="mb-0 fw-bold text-danger" id="kpiCategoryHide"><?= $total_hide; ?></h3>
+                        </div>
+                        <span class="rounded-3 bg-danger-subtle text-danger d-inline-flex align-items-center justify-content-center" style="width: 44px; height: 44px;">
+                            <i class="bi bi-eye-slash fs-5"></i>
+                        </span>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-xl-3">
+                <div class="card border-0 shadow-sm rounded-4 h-100">
+                    <div class="card-body p-3 d-flex align-items-center justify-content-between">
+                        <div>
+                            <span class="small text-uppercase fw-semibold text-body-secondary d-block mb-1" style="font-size: 0.72rem;">Formato Ideal</span>
+                            <div class="small fw-semibold text-body">750 × 120 px · Faixas</div>
+                        </div>
+                        <span class="rounded-3 bg-info-subtle text-info d-inline-flex align-items-center justify-content-center" style="width: 44px; height: 44px;">
+                            <i class="bi bi-aspect-ratio fs-5"></i>
+                        </span>
+                    </div>
+                </div>
+            </div>
         </div>
-      </div> 
 
+        <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
+            <div class="card-header bg-body-tertiary py-3 px-4 border-bottom d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <h5 class="card-title fw-bold mb-0 text-body fs-6">
+                    <i class="bi bi-list-ul text-primary me-2"></i>Listagem de Banners de Categorias &amp; Faixas Horizontais
+                </h5>
+                <div class="d-flex flex-wrap gap-1">
+                    <button type="button" class="btn btn-sm btn-outline-primary rounded-pill active btn-cat-filter" data-filter="all">Todos</button>
+                    <button type="button" class="btn btn-sm btn-outline-primary rounded-pill btn-cat-filter" data-filter="show">Ativos</button>
+                    <button type="button" class="btn btn-sm btn-outline-primary rounded-pill btn-cat-filter" data-filter="hide">Ocultos</button>
+                </div>
+            </div>
 
+            <div class="card-body table-responsive p-0">
+                <table id="tabelaCategoryAds" class="table table-hover align-middle mb-0 w-100 no-datatable">
+                    <thead class="bg-body-tertiary text-body-secondary small text-uppercase">
+                        <tr>
+                            <th width="60" class="text-center py-3">#</th>
+                            <th width="220" class="py-3">Prévia</th>
+                            <th class="py-3">Título &amp; Link de Destino</th>
+                            <th width="160" class="text-center py-3">Status no Site</th>
+                            <th width="120" class="text-center py-3">Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php if (empty($ads)): ?>
+                            <tr>
+                                <td colspan="5" class="text-center py-5 text-body-secondary">
+                                    <i class="bi bi-images fs-1 d-block mb-2 opacity-50"></i>
+                                    <h6 class="fw-bold mb-1">Nenhum banner de categoria cadastrado</h6>
+                                    <p class="small mb-3">Adicione faixas promocionais horizontais para exibir nas categorias e após os serviços na página inicial.</p>
+                                    <a href="advertisement-category-add.php" class="btn btn-primary btn-sm rounded-pill px-3">
+                                        <i class="bi bi-plus-lg me-1"></i> Adicionar Primeiro Banner
+                                    </a>
+                                </td>
+                            </tr>
+                        <?php else:
+                            $seq = 0;
+                            foreach ($ads as $row):
+                                $seq++;
+                                $id     = (int)$row['adv_id'];
+                                $photo  = trim((string)($row['adv_photo'] ?? ''));
+                                $url    = trim((string)($row['adv_url'] ?? ''));
+                                $title  = trim((string)($row['adv_title'] ?? ''));
+                                $isShow = (($row['adv_status'] ?? 'Show') !== 'Hide');
+                                $info   = pronto_adv_img_info($photo);
+                        ?>
+                            <tr id="tr-adv-cat-<?= $id; ?>" data-status="<?= $isShow ? 'active' : 'inactive'; ?>">
+                                <td class="text-center fw-semibold text-body-secondary small"><?= $seq; ?></td>
+                                <td>
+                                    <?php if ($info['exists']): ?>
+                                        <img src="<?= $info['url']; ?>" alt="Banner #<?= $id; ?>" class="rounded border shadow-2xs" style="width: 190px; max-height: 55px; object-fit: contain; background: rgba(15, 23, 42, 0.04);">
+                                        <?php if ($info['is_placeholder']): ?>
+                                            <span class="badge bg-warning-subtle text-warning border border-warning-subtle d-block mt-1" style="font-size: 10px;">Imagem modelo antiga</span>
+                                        <?php endif; ?>
+                                    <?php else: ?>
+                                        <span class="badge bg-danger-subtle text-danger border">Arquivo ausente</span>
+                                    <?php endif; ?>
+                                </td>
+                                <td>
+                                    <div class="fw-bold text-body mb-1"><?= htmlspecialchars($title ?: 'Banner de Categoria #' . $id, ENT_QUOTES, 'UTF-8'); ?></div>
+                                    <?php if ($url !== ''): ?>
+                                        <div class="small text-primary text-truncate" style="max-width: 360px;" title="<?= htmlspecialchars($url, ENT_QUOTES, 'UTF-8'); ?>">
+                                            <i class="bi bi-link-45deg me-1"></i><?= htmlspecialchars($url, ENT_QUOTES, 'UTF-8'); ?>
+                                        </div>
+                                    <?php else: ?>
+                                        <span class="small text-body-secondary fst-italic">Sem URL configurada (apenas exibição visual)</span>
+                                    <?php endif; ?>
+                                    <?php if ($info['exists']): ?>
+                                        <small class="d-block text-body-secondary mt-1" style="font-size: 11px;"><?= $info['dims']; ?> · <?= $info['size_kb']; ?> KB</small>
+                                    <?php endif; ?>
+                                </td>
+                                <td class="text-center">
+                                    <div class="form-check form-switch d-inline-flex align-items-center justify-content-center gap-2 mb-0">
+                                        <input class="form-check-input pronto-status-switch m-0"
+                                               type="checkbox"
+                                               role="switch"
+                                               data-entity="advertisement_category"
+                                               data-id="<?= $id; ?>"
+                                               data-name="<?= htmlspecialchars($title ?: 'Banner #' . $id, ENT_QUOTES, 'UTF-8'); ?>"
+                                               data-status-type="string"
+                                               data-active-text="Exibindo"
+                                               data-inactive-text="Oculto"
+                                               data-badge-target="#badge_cat_<?= $id; ?>"
+                                               <?= $isShow ? 'checked' : ''; ?>>
+                                        <span id="badge_cat_<?= $id; ?>" class="badge <?= $isShow ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-danger-subtle text-danger border border-danger-subtle'; ?> rounded-pill small status-badge">
+                                            <?= $isShow ? 'Exibindo' : 'Oculto'; ?>
+                                        </span>
+                                    </div>
+                                </td>
+                                <td class="text-center text-nowrap">
+                                    <div class="d-inline-flex align-items-center gap-1">
+                                        <a href="advertisement-category-edit.php?id=<?= $id; ?>" class="btn btn-outline-primary btn-sm" data-bs-toggle="tooltip" title="Editar banner">
+                                            <i class="bi bi-pencil-square"></i>
+                                        </a>
+                                        <button type="button"
+                                                class="btn btn-outline-danger btn-sm btn-del-category-ad"
+                                                data-id="<?= $id; ?>"
+                                                data-name="<?= htmlspecialchars($title ?: 'Banner #' . $id, ENT_QUOTES, 'UTF-8'); ?>"
+                                                data-bs-toggle="tooltip"
+                                                title="Excluir banner">
+                                            <i class="bi bi-trash3"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        <?php endforeach; endif; ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
 </div>
-</div>
-</div>
-</div>
+
+<script>
+(function () {
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    window.updateSummaryCounters = function () {
+        const rows = document.querySelectorAll('#tabelaCategoryAds tbody tr[data-status]');
+        let show = 0, hide = 0;
+        rows.forEach(r => {
+            if (r.getAttribute('data-status') === 'active') show++;
+            else hide++;
+        });
+        const eTot = document.getElementById('kpiCategoryTotal');
+        const eShw = document.getElementById('kpiCategoryShow');
+        const eHid = document.getElementById('kpiCategoryHide');
+        if (eTot) eTot.textContent = rows.length;
+        if (eShw) eShw.textContent = show;
+        if (eHid) eHid.textContent = hide;
+    };
+
+    if (window.__psAdvCategoryBound) return;
+    window.__psAdvCategoryBound = true;
+
+    document.addEventListener('click', function (e) {
+        const table = document.getElementById('tabelaCategoryAds');
+        if (!table) return;
+
+        const filterBtn = e.target.closest('.btn-cat-filter');
+        if (filterBtn) {
+            e.preventDefault();
+            document.querySelectorAll('.btn-cat-filter').forEach(b => b.classList.remove('active'));
+            filterBtn.classList.add('active');
+            const f = filterBtn.getAttribute('data-filter');
+            document.querySelectorAll('#tabelaCategoryAds tbody tr[data-status]').forEach(tr => {
+                const st = tr.getAttribute('data-status');
+                let ok = true;
+                if (f === 'show') ok = (st === 'active');
+                else if (f === 'hide') ok = (st === 'inactive');
+                tr.classList.toggle('d-none', !ok);
+            });
+            return;
+        }
+
+        const btnDel = e.target.closest('.btn-del-category-ad');
+        if (btnDel) {
+            e.preventDefault();
+            const id   = btnDel.getAttribute('data-id');
+            const name = btnDel.getAttribute('data-name') || 'este banner';
+
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({
+                    icon: 'question',
+                    title: 'Excluir Banner?',
+                    html: `Deseja remover definitivamente <strong>${escapeHtml(name)}</strong>?`,
+                    showCancelButton: true,
+                    confirmButtonText: '<i class="bi bi-trash3 me-1"></i> Sim, Excluir',
+                    cancelButtonText: 'Cancelar',
+                    confirmButtonColor: '#dc3545',
+                    cancelButtonColor: '#6c757d',
+                    reverseButtons: true
+                }).then(res => {
+                    if (!res.isConfirmed) return;
+                    const fd = new FormData();
+                    fd.append('action', 'delete_category_ad');
+                    fd.append('id', id);
+
+                    fetch('advertisement-category.php', {
+                        method: 'POST',
+                        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                        body: fd
+                    })
+                    .then(r => r.json())
+                    .then(data => {
+                        if (data.status === 'success') {
+                            const tr = document.getElementById('tr-adv-cat-' + id);
+                            if (tr) {
+                                tr.remove();
+                                if (typeof window.updateSummaryCounters === 'function') window.updateSummaryCounters();
+                            }
+                            if (typeof toastr !== 'undefined') toastr.success(data.message);
+                        } else {
+                            Swal.fire({ icon: 'error', title: 'Erro', text: data.message || 'Falha ao excluir.' });
+                        }
+                    })
+                    .catch(() => Swal.fire({ icon: 'error', title: 'Erro de Rede', text: 'Não foi possível comunicar com o servidor.' }));
+                });
+            }
+        }
+    });
+})();
+</script>
+
 <?php require_once('footer.php'); ?>

@@ -3827,4 +3827,74 @@ body.ps-foco-body {
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5) !important;
 }
 
+/* ==============================================================================
+   BANNERS PUBLICITÁRIOS & CAMPANHAS (HOME, SIDEBAR E CATEGORIAS)
+   ============================================================================== */
+.ps-ad-section {
+    padding: 22px 0;
+    background: var(--ps-light-bg, #f8fafc);
+    border-top: 1px solid rgba(10, 107, 116, 0.08);
+    border-bottom: 1px solid rgba(10, 107, 116, 0.08);
+}
+.ps-ad-section--home-top {
+    padding: 18px 0;
+}
+.ps-ad-banner-box {
+    position: relative;
+    margin: 0 auto;
+    border-radius: 14px;
+    overflow: hidden;
+    background: #ffffff;
+    border: 1px solid var(--ps-border, #e2e8f0);
+    box-shadow: 0 8px 24px rgba(7, 24, 34, 0.08);
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+.ps-ad-banner-box:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 30px rgba(10, 107, 116, 0.14);
+}
+.ps-ad-banner-link {
+    display: block;
+    text-decoration: none;
+    line-height: 0;
+}
+.ps-ad-banner-img {
+    width: 100%;
+    height: auto;
+    display: block;
+    object-fit: cover;
+}
+.ps-ad-badge {
+    position: absolute;
+    top: 8px;
+    right: 10px;
+    z-index: 2;
+    background: rgba(7, 24, 34, 0.72);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    color: #ffffff;
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 3px 8px;
+    border-radius: 999px;
+    pointer-events: none;
+}
+.ps-sidebar-ad-card {
+    padding: 12px !important;
+}
+.ps-sidebar-ad-card .ps-ad-banner-box {
+    box-shadow: none;
+    border-radius: 10px;
+}
+[data-bs-theme="dark"] .ps-ad-section {
+    background: rgba(15, 23, 42, 0.55);
+    border-color: rgba(255, 255, 255, 0.08);
+}
+[data-bs-theme="dark"] .ps-ad-banner-box {
+    background: #0f172a;
+    border-color: rgba(255, 255, 255, 0.1);
+}
+
 

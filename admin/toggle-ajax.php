@@ -147,6 +147,36 @@ $entityMap = [
         'type' => 'int',
         'name_col' => 'pwa_app_name',
         'singular' => 'Aplicativo PWA'
+    ],
+    'advertisement_home' => [
+        'table' => 'tbl_advertisement_home',
+        'id_col' => 'adv_id',
+        'status_col' => 'adv_status',
+        'type' => 'string',
+        'active_val' => 'Show',
+        'inactive_val' => 'Hide',
+        'name_col' => 'adv_location',
+        'singular' => 'Banner da Home'
+    ],
+    'advertisement_sidebar' => [
+        'table' => 'tbl_advertisement_sidebar',
+        'id_col' => 'adv_id',
+        'status_col' => 'adv_status',
+        'type' => 'string',
+        'active_val' => 'Show',
+        'inactive_val' => 'Hide',
+        'name_col' => 'adv_location',
+        'singular' => 'Banner Lateral'
+    ],
+    'advertisement_category' => [
+        'table' => 'tbl_advertisement_category',
+        'id_col' => 'adv_id',
+        'status_col' => 'adv_status',
+        'type' => 'string',
+        'active_val' => 'Show',
+        'inactive_val' => 'Hide',
+        'name_col' => 'adv_photo',
+        'singular' => 'Banner de Categoria'
     ]
 ];
 
@@ -169,11 +199,13 @@ if ($id <= 0) {
 
 // Normaliza o valor de status baseado no tipo
 if ($cfg['type'] === 'int') {
-    $newStatusVal = ($status === '1' || $status === 'Active' || $status === 'true' || $status === 1) ? 1 : 0;
+    $newStatusVal = ($status === '1' || $status === 'Active' || $status === 'Show' || $status === 'true' || $status === 1) ? 1 : 0;
     $isActive = ($newStatusVal === 1);
 } else {
-    $newStatusVal = ($status === 'Active' || $status === '1' || $status === 'true') ? 'Active' : 'Inactive';
-    $isActive = ($newStatusVal === 'Active');
+    $activeVal   = $cfg['active_val'] ?? 'Active';
+    $inactiveVal = $cfg['inactive_val'] ?? 'Inactive';
+    $isActive = ($status === 'Active' || $status === 'Show' || $status === '1' || $status === 'true');
+    $newStatusVal = $isActive ? $activeVal : $inactiveVal;
 }
 
 try {

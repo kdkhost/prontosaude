@@ -1,4 +1,5 @@
 <?php require_once('header.php'); ?>
+<?php require_once(__DIR__ . '/inc/advertisement_helper.php'); ?>
 
 <?php
 // Preventing the direct access of this page.
@@ -230,6 +231,22 @@ foreach ($result as $row)
 					</div>
 					<?php endif; ?>
 
+					<?php endif; ?>
+
+					<?php
+					// Banners Publicitários da Categoria (tbl_advertisement_category)
+					$cat_ads = function_exists('pronto_get_category_ads') ? pronto_get_category_ads($pdo) : [];
+					if (!empty($cat_ads)):
+					?>
+					<div class="mt-4 d-flex flex-column gap-3">
+						<?php foreach ($cat_ads as $cat_ad): ?>
+							<?= pronto_render_ad_banner($cat_ad, [
+								'max_width' => '750px',
+								'badge' => 'Publicidade',
+								'default_alt' => 'Publicidade Pronto Saúde'
+							]); ?>
+						<?php endforeach; ?>
+					</div>
 					<?php endif; ?>
 				</div>
 			</div>

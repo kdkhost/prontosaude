@@ -1,8 +1,23 @@
 <?php
 // sidebar.php - Barra Lateral Moderna Hospitalar Pronto Saúde
+require_once(__DIR__ . '/inc/advertisement_helper.php');
+$sidebar_ads_top    = pronto_get_sidebar_ads($pdo, 'Sidebar Top');
+$sidebar_ads_bottom = pronto_get_sidebar_ads($pdo, 'Sidebar Bottom');
 ?>
 <!-- Sidebar Container Start -->
 <div class="ps-blog-sidebar">
+    <?php if (!empty($sidebar_ads_top)): ?>
+    <!-- Banners Publicitários: Sidebar Top -->
+    <?php foreach ($sidebar_ads_top as $ad_top): ?>
+        <div class="ps-sidebar-card ps-sidebar-ad-card">
+            <?= pronto_render_ad_banner($ad_top, [
+                'badge' => 'Publicidade',
+                'default_alt' => 'Campanha Pronto Saúde'
+            ]); ?>
+        </div>
+    <?php endforeach; ?>
+    <?php endif; ?>
+
     <!-- 1. Campo de Busca de Alta Conversão -->
     <div class="ps-sidebar-card">
         <h5 class="ps-sidebar-title">
@@ -121,5 +136,17 @@
             <i class="fab fa-whatsapp fs-5"></i> Agendar pelo WhatsApp
         </a>
     </div>
+
+    <?php if (!empty($sidebar_ads_bottom)): ?>
+    <!-- Banners Publicitários: Sidebar Bottom -->
+    <?php foreach ($sidebar_ads_bottom as $ad_bot): ?>
+        <div class="ps-sidebar-card ps-sidebar-ad-card">
+            <?= pronto_render_ad_banner($ad_bot, [
+                'badge' => 'Publicidade',
+                'default_alt' => 'Campanha Pronto Saúde'
+            ]); ?>
+        </div>
+    <?php endforeach; ?>
+    <?php endif; ?>
 </div>
 <!-- Sidebar Container End -->

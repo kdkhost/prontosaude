@@ -1,36 +1,21 @@
-<?php require_once('header.php'); ?>
-
 <?php
-if(!isset($_REQUEST['id'])) {
-	header('location: logout.php');
-	exit;
-} else {
-	// Check the id is valid or not
-	$statement = $pdo->prepare("SELECT * FROM tbl_advertisement_sidebar WHERE adv_id=?");
-	$statement->execute(array($_REQUEST['id']));
-	$total = $statement->rowCount();
-	if( $total == 0 ) {
-		header('location: logout.php');
-		exit;
-	}
-}
-	
-// Getting photo ID to unlink from folder
-$statement = $pdo->prepare("SELECT * FROM tbl_advertisement_sidebar WHERE adv_id=?");
-$statement->execute(array($_REQUEST['id']));
-$result = $statement->fetchAll(PDO::FETCH_ASSOC);							
-foreach ($result as $row) {
-	$adv_photo = $row['adv_photo'];
+require_once('header.php');
+require_once(__DIR__ . '/inc/advertisement_admin_helper.php');
+
+$id = (int)($_REQUEST['id'] ?? 0);
+if ($id > 0) {
+    $st = $pdo->prepare("SELECT adv_photo FROM tbl_advertisement_sidebar WHERE adv_id = ? LIMIT 1");
+    $st->execute([$id]);
+    $photo = (string)$st->fetchColumn();
+    if ($photo !== '') {
+        pronto_adv_delete_file($photo);
+    }
+    $del = $pdo->prepare("DELETE FROM tbl_advertisement_sidebar WHERE adv_id = ?");
+    $del->execute([$id]);
 }
 
-// Unlink the photo
-if($adv_photo!='') {
-	unlink('../assets/uploads/'.$adv_photo);
+while (ob_get_level() > 0) {
+    ob_end_clean();
 }
-
-// Delete from tbl_advertisement_sidebar
-$statement = $pdo->prepare("DELETE FROM tbl_advertisement_sidebar WHERE adv_id=?");
-$statement->execute(array($_REQUEST['id']));
-
-header('location: advertisement-sidebar.php');
-?>
+header('Location: advertisement-sidebar.php');
+exit;

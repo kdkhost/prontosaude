@@ -1,4 +1,5 @@
 <?php require_once('header.php'); ?>
+<?php require_once(__DIR__ . '/inc/advertisement_helper.php'); ?>
 <?php
 // Sincroniza seções da Home com o status de cada página individual conforme o banco de dados
 if (function_exists('pronto_is_page_active')) {
@@ -162,6 +163,22 @@ if (function_exists('pronto_is_page_active')) {
         <?php endif; ?>
     </div>
 </section>
+
+<?php
+// Publicidade 1 da Home: Topo / Destaque (tbl_advertisement_home adv_id = 1)
+$home_ad_top = function_exists('pronto_get_home_ad') ? pronto_get_home_ad($pdo, 1) : null;
+if ($home_ad_top):
+?>
+<section class="ps-ad-section ps-ad-section--home-top" aria-label="Publicidade Destaque">
+    <div class="container">
+        <?= pronto_render_ad_banner($home_ad_top, [
+            'max_width' => '520px',
+            'badge' => 'Destaque',
+            'default_alt' => 'Campanha em Destaque Pronto Saúde'
+        ]); ?>
+    </div>
+</section>
+<?php endif; ?>
 
 <!-- ==============================================================================
      2. DIFERENCIAIS CLÍNICOS & SAÚDE PREVENTIVA (DENSE & ROBUST)
@@ -574,6 +591,28 @@ if (function_exists('pronto_is_page_active')) {
 </section>
 <?php endif; ?>
 
+<?php
+// Publicidade Pós-Categorias / Especialidades (tbl_advertisement_category)
+$home_cat_ads = function_exists('pronto_get_category_ads') ? pronto_get_category_ads($pdo) : [];
+if (!empty($home_cat_ads)):
+?>
+<section class="ps-ad-section" aria-label="Campanhas por Especialidade">
+    <div class="container">
+        <div class="row g-3 justify-content-center">
+            <?php foreach ($home_cat_ads as $cat_ad): ?>
+                <div class="<?= count($home_cat_ads) > 1 ? 'col-lg-6' : 'col-12'; ?>">
+                    <?= pronto_render_ad_banner($cat_ad, [
+                        'max_width' => '750px',
+                        'badge' => 'Publicidade',
+                        'default_alt' => 'Campanha Especialidades Pronto Saúde'
+                    ]); ?>
+                </div>
+            <?php endforeach; ?>
+        </div>
+    </div>
+</section>
+<?php endif; ?>
+
 <!-- ==============================================================================
      6. CORPO CLÍNICO / MÉDICOS (RESPEITA BANCO DE DADOS: $home_status_doctor)
      ============================================================================== -->
@@ -842,6 +881,22 @@ try {
     </div>
 </section>
 <?php endif; ?>
+<?php endif; ?>
+
+<?php
+// Publicidade 2 da Home: Abaixo das Notícias em Destaque (tbl_advertisement_home adv_id = 2)
+$home_ad_news = function_exists('pronto_get_home_ad') ? pronto_get_home_ad($pdo, 2) : null;
+if ($home_ad_news):
+?>
+<section class="ps-ad-section" aria-label="Publicidade Abaixo das Notícias">
+    <div class="container">
+        <?= pronto_render_ad_banner($home_ad_news, [
+            'max_width' => '960px',
+            'badge' => 'Publicidade',
+            'default_alt' => 'Fale Conosco Pronto Saúde'
+        ]); ?>
+    </div>
+</section>
 <?php endif; ?>
 
 <!-- ==============================================================================
