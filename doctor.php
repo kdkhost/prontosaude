@@ -371,7 +371,7 @@ $zap_doc_msg = urlencode("*Olá! Gostaria de agendar uma consulta com Dr(a).* " 
 			                           FROM tbl_doctor t1
 			                           JOIN tbl_designation t2
 			                           ON t1.designation_id = t2.designation_id
-			                           WHERE t1.status = 'Active' AND t1.slug != ?
+			                           WHERE t1.status = 'Active' AND COALESCE(NULLIF(t2.status, ''), 'Active') = 'Active' AND t1.slug != ?
 			                           ORDER BY t1.id ASC
 			                           LIMIT 4");
 			$statement->execute(array($slug));

@@ -19,7 +19,7 @@ if (!$current_doctor) {
 }
 
 // 3. Carrega Especialidades (Designações) e Clínicas (Departamentos)
-$stmt_desig = $pdo->prepare("SELECT designation_id, designation_name FROM tbl_designation ORDER BY designation_name ASC");
+$stmt_desig = $pdo->prepare("SELECT designation_id, designation_name, COALESCE(NULLIF(status, ''), 'Active') AS status FROM tbl_designation ORDER BY designation_name ASC");
 $stmt_desig->execute();
 $especialidades = $stmt_desig->fetchAll(PDO::FETCH_ASSOC);
 
@@ -541,7 +541,7 @@ $url_publica = BASE_URL . 'doctor/' . $slug;
                                                 <option value="" disabled>Selecione a Especialidade...</option>
                                                 <?php foreach ($especialidades as $esp): ?>
                                                     <option value="<?= $esp['designation_id']; ?>" <?= ($esp['designation_id'] == $designation_id) ? 'selected' : ''; ?>>
-                                                        <?= htmlspecialchars($esp['designation_name'], ENT_QUOTES, 'UTF-8'); ?>
+                                                        <?= htmlspecialchars($esp['designation_name'], ENT_QUOTES, 'UTF-8'); ?><?= (($esp['status'] ?? 'Active') !== 'Active') ? ' (Inativa)' : ''; ?>
                                                     </option>
                                                 <?php endforeach; ?>
                                             </select>

@@ -60,6 +60,14 @@ $entityMap = [
         'name_col' => 'name',
         'singular' => 'Médico(a)'
     ],
+    'designation' => [
+        'table' => 'tbl_designation',
+        'id_col' => 'designation_id',
+        'status_col' => 'status',
+        'type' => 'string',
+        'name_col' => 'designation_name',
+        'singular' => 'Especialidade'
+    ],
     'service' => [
         'table' => 'tbl_service',
         'id_col' => 'id',

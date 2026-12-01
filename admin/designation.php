@@ -30,7 +30,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
         }
 
         try {
-            $stmt_ins = $pdo->prepare("INSERT INTO tbl_designation (designation_name) VALUES (?)");
+            $stmt_ins = $pdo->prepare("INSERT INTO tbl_designation (designation_name, status) VALUES (?, 'Active')");
             $stmt_ins->execute([$name]);
             $new_id = (int)$pdo->lastInsertId();
 
@@ -207,16 +207,40 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
 }
 
 // ==============================================================================
-// CONSULTA PRINCIPAL: Especialidades com Contagem de Médicos
+// CONSULTA PRINCIPAL: Especialidades com Contagem de Médicos e Status
 // ==============================================================================
+// Garante existência da coluna status caso o ambiente ainda não tenha rodado migration manual
+try {
+    $drv = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME);
+    if ($drv === 'sqlite') {
+        $cols = $pdo->query("PRAGMA table_info(tbl_designation)")->fetchAll(PDO::FETCH_ASSOC);
+        $hasStatusCol = false;
+        foreach ($cols as $c) {
+            if (strtolower($c['name'] ?? '') === 'status') {
+                $hasStatusCol = true;
+                break;
+            }
+        }
+        if (!$hasStatusCol) {
+            $pdo->exec("ALTER TABLE tbl_designation ADD COLUMN status VARCHAR(20) NOT NULL DEFAULT 'Active'");
+        }
+    } else {
+        $cols = $pdo->query("SHOW COLUMNS FROM tbl_designation LIKE 'status'")->fetchAll(PDO::FETCH_ASSOC);
+        if (empty($cols)) {
+            $pdo->exec("ALTER TABLE tbl_designation ADD COLUMN status VARCHAR(20) NOT NULL DEFAULT 'Active' AFTER designation_name");
+        }
+    }
+} catch (Exception $e) {}
+
 $statement = $pdo->prepare("SELECT 
                                 d.designation_id,
                                 d.designation_name,
+                                COALESCE(NULLIF(d.status, ''), 'Active') AS status,
                                 COUNT(doc.id) AS total_doctors,
                                 SUM(CASE WHEN doc.status = 'Active' THEN 1 ELSE 0 END) AS active_doctors
                             FROM tbl_designation d
                             LEFT JOIN tbl_doctor doc ON d.designation_id = doc.designation_id
-                            GROUP BY d.designation_id, d.designation_name
+                            GROUP BY d.designation_id, d.designation_name, d.status
                             ORDER BY d.designation_name ASC");
 $statement->execute();
 $designations = $statement->fetchAll(PDO::FETCH_ASSOC);
@@ -226,6 +250,8 @@ $total_especialidades = count($designations);
 $total_com_medicos    = 0;
 $total_sem_medicos    = 0;
 $total_medicos_geral  = 0;
+$total_ativas         = 0;
+$total_inativas       = 0;
 
 foreach ($designations as $desig) {
     $qtd = (int)($desig['total_doctors'] ?? 0);
@@ -234,6 +260,11 @@ foreach ($designations as $desig) {
         $total_com_medicos++;
     } else {
         $total_sem_medicos++;
+    }
+    if (($desig['status'] ?? 'Active') === 'Active') {
+        $total_ativas++;
+    } else {
+        $total_inativas++;
     }
 }
 ?>
@@ -393,12 +424,18 @@ foreach ($designations as $desig) {
 
                     <!-- Botões de Filtro Rápido -->
                     <div class="col-12 col-md-7 col-lg-8 text-md-end">
-                        <div class="btn-group btn-group-sm shadow-2xs" role="group" aria-label="Filtros Rápidos">
+                        <div class="btn-group btn-group-sm flex-wrap shadow-2xs" role="group" aria-label="Filtros Rápidos">
                             <button type="button" class="btn btn-outline-primary active btn-filter" data-filter="todos">
-                                Todas <span class="badge bg-primary text-white ms-1 rounded-pill"><?= $total_especialidades; ?></span>
+                                Todas <span id="badgeCountTodos" class="badge bg-primary text-white ms-1 rounded-pill"><?= $total_especialidades; ?></span>
+                            </button>
+                            <button type="button" class="btn btn-outline-primary btn-filter" data-filter="ativas">
+                                Ativas <span id="badgeCountAtivas" class="badge bg-success-subtle text-success ms-1 rounded-pill"><?= $total_ativas; ?></span>
+                            </button>
+                            <button type="button" class="btn btn-outline-primary btn-filter" data-filter="inativas">
+                                Inativas <span id="badgeCountInativas" class="badge bg-danger-subtle text-danger ms-1 rounded-pill"><?= $total_inativas; ?></span>
                             </button>
                             <button type="button" class="btn btn-outline-primary btn-filter" data-filter="com-medicos">
-                                Com Médicos <span class="badge bg-success-subtle text-success ms-1 rounded-pill"><?= $total_com_medicos; ?></span>
+                                Com Médicos <span class="badge bg-info-subtle text-info ms-1 rounded-pill"><?= $total_com_medicos; ?></span>
                             </button>
                             <button type="button" class="btn btn-outline-primary btn-filter" data-filter="sem-medicos">
                                 Sem Médicos <span class="badge bg-warning-subtle text-warning ms-1 rounded-pill"><?= $total_sem_medicos; ?></span>
@@ -416,13 +453,14 @@ foreach ($designations as $desig) {
                             <th width="60" class="text-center py-3">#</th>
                             <th class="py-3">Nome da Especialidade / Designação</th>
                             <th width="200" class="text-center py-3">Médicos Vinculados</th>
-                            <th width="180" class="text-center py-3">Ações</th>
+                            <th width="160" class="text-center py-3">Status (Ativo)</th>
+                            <th width="160" class="text-center py-3">Ações</th>
                         </tr>
                     </thead>
                     <tbody>
                         <?php if (empty($designations)): ?>
                             <tr id="tr-empty-state">
-                                <td colspan="4" class="text-center py-5 text-body-secondary">
+                                <td colspan="5" class="text-center py-5 text-body-secondary">
                                     <i class="bi bi-award fs-1 d-block mb-2 text-body-tertiary"></i>
                                     <h6 class="fw-bold mb-1">Nenhuma especialidade cadastrada</h6>
                                     <p class="small mb-3">Cadastre as áreas de atuação médica dos especialistas da clínica.</p>
@@ -437,6 +475,8 @@ foreach ($designations as $desig) {
                                 $seq++;
                                 $d_id     = (int)$row['designation_id'];
                                 $d_name   = htmlspecialchars($row['designation_name'], ENT_QUOTES, 'UTF-8');
+                                $d_status = (($row['status'] ?? 'Active') === 'Active') ? 'Active' : 'Inactive';
+                                $is_desig_active = ($d_status === 'Active');
                                 $tot_docs = (int)($row['total_doctors'] ?? 0);
                                 $act_docs = (int)($row['active_doctors'] ?? 0);
                                 $has_docs = ($tot_docs > 0);
@@ -444,7 +484,8 @@ foreach ($designations as $desig) {
                             <tr id="tr-desig-<?= $d_id; ?>" 
                                 data-id="<?= $d_id; ?>" 
                                 data-name="<?= htmlspecialchars(mb_strtolower($row['designation_name'], 'UTF-8'), ENT_QUOTES, 'UTF-8'); ?>"
-                                data-has-doctors="<?= $has_docs ? '1' : '0'; ?>">
+                                data-has-doctors="<?= $has_docs ? '1' : '0'; ?>"
+                                data-status="<?= $is_desig_active ? 'active' : 'inactive'; ?>">
                                 
                                 <!-- Número Sequencial -->
                                 <td class="text-center text-body-secondary fw-semibold small">
@@ -492,6 +533,27 @@ foreach ($designations as $desig) {
                                             </span>
                                         </button>
                                     <?php endif; ?>
+                                </td>
+
+                                <!-- Switch Rápido de Ativação / Desativação -->
+                                <td class="text-center">
+                                    <div class="form-check form-switch d-inline-flex align-items-center justify-content-center gap-2 mb-0">
+                                        <input class="form-check-input pronto-status-switch m-0"
+                                               type="checkbox"
+                                               role="switch"
+                                               aria-label="Ativar ou desativar especialidade <?= $d_name; ?>"
+                                               data-entity="designation"
+                                               data-id="<?= $d_id; ?>"
+                                               data-name="<?= $d_name; ?>"
+                                               data-status-type="string"
+                                               data-active-text="Ativa"
+                                               data-inactive-text="Inativa"
+                                               data-badge-target="#badge_desig_<?= $d_id; ?>"
+                                               <?= $is_desig_active ? 'checked' : ''; ?>>
+                                        <span id="badge_desig_<?= $d_id; ?>" class="badge <?= $is_desig_active ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-danger-subtle text-danger border border-danger-subtle'; ?> rounded-pill small status-badge">
+                                            <?= $is_desig_active ? 'Ativa' : 'Inativa'; ?>
+                                        </span>
+                                    </div>
                                 </td>
 
                                 <!-- Botões de Ação -->
@@ -777,13 +839,18 @@ foreach ($designations as $desig) {
         }
 
         tabelaRows.forEach(row => {
-            const nomeRow = (row.getAttribute('data-name') || '').toLowerCase();
-            const hasDocs = row.getAttribute('data-has-doctors') === '1';
+            const nomeRow   = (row.getAttribute('data-name') || '').toLowerCase();
+            const hasDocs   = row.getAttribute('data-has-doctors') === '1';
+            const rowStatus = row.getAttribute('data-status') || 'active';
 
             const matchTexto = (termo === '' || nomeRow.includes(termo));
             let matchTipo    = true;
 
-            if (currentFilterType === 'com-medicos') {
+            if (currentFilterType === 'ativas') {
+                matchTipo = (rowStatus === 'active');
+            } else if (currentFilterType === 'inativas') {
+                matchTipo = (rowStatus === 'inactive');
+            } else if (currentFilterType === 'com-medicos') {
                 matchTipo = hasDocs;
             } else if (currentFilterType === 'sem-medicos') {
                 matchTipo = !hasDocs;
@@ -799,6 +866,25 @@ foreach ($designations as $desig) {
 
         if (countSpan) countSpan.textContent = visiveis;
     }
+
+    // Hook chamado automaticamente pelo pronto-switches.js após alternar status via AJAX
+    window.updateSummaryCounters = function () {
+        const rows = document.querySelectorAll('#tabelaEspecialidades tbody tr[data-status]');
+        if (!rows.length) return;
+        let ativas = 0;
+        let inativas = 0;
+        rows.forEach(r => {
+            if ((r.getAttribute('data-status') || 'active') === 'active') ativas++;
+            else inativas++;
+        });
+        const bTodos = document.getElementById('badgeCountTodos');
+        const bAtivas = document.getElementById('badgeCountAtivas');
+        const bInativas = document.getElementById('badgeCountInativas');
+        if (bTodos) bTodos.textContent = rows.length;
+        if (bAtivas) bAtivas.textContent = ativas;
+        if (bInativas) bInativas.textContent = inativas;
+        aplicarFiltros();
+    };
 
     let activeModalDesigId = '';
     let activeModalDesigName = '';

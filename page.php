@@ -1173,7 +1173,7 @@ document.addEventListener('DOMContentLoaded', function () {
 			                            FROM tbl_doctor t1
 			                            JOIN tbl_designation t2
 			                            ON t1.designation_id = t2.designation_id
-			                            WHERE t1.status=?
+			                            WHERE t1.status=? AND COALESCE(NULLIF(t2.status, ''), 'Active') = 'Active'
 			                            ORDER BY t1.id ASC");
 			$statement->execute(array('Active'));
 			$result = $statement->fetchAll(PDO::FETCH_ASSOC);							

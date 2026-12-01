@@ -589,7 +589,7 @@ if (function_exists('pronto_is_page_active')) {
         <?php
         $medicos = [];
         try {
-            $st_doc = $pdo->query("SELECT d.*, dg.designation_name FROM tbl_doctor d LEFT JOIN tbl_designation dg ON d.designation_id = dg.designation_id WHERE d.status = 'Active' ORDER BY d.id ASC LIMIT 4");
+            $st_doc = $pdo->query("SELECT d.*, dg.designation_name FROM tbl_doctor d LEFT JOIN tbl_designation dg ON d.designation_id = dg.designation_id WHERE d.status = 'Active' AND (dg.designation_id IS NULL OR COALESCE(NULLIF(dg.status, ''), 'Active') = 'Active') ORDER BY d.id ASC LIMIT 4");
             $medicos = $st_doc->fetchAll(PDO::FETCH_ASSOC);
         } catch (Exception $e) {}
         ?>
