@@ -1,22 +1,45 @@
 <?php require_once('header.php'); ?>
 
 <?php
-// Preventing the direct access of this page.
-$slug = trim($_REQUEST['slug'] ?? '');
-if(empty($slug))
-{
-	header('location: ' . BASE_URL);
-	exit;
+// Valida o slug do profissional solicitado
+$slug = trim((string)($_REQUEST['slug'] ?? ''), " \t\n\r\0\x0B/");
+$row = null;
+
+if (!empty($slug)) {
+	$statement = $pdo->prepare("SELECT * FROM tbl_doctor WHERE slug=? AND status='Active' LIMIT 1");
+	$statement->execute(array($slug));
+	$row = $statement->fetch(PDO::FETCH_ASSOC);
 }
 
-// Getting the detailed data of a doctor from slug
-$statement = $pdo->prepare("SELECT * FROM tbl_doctor WHERE slug=?");
-$statement->execute(array($slug));
-$row = $statement->fetch(PDO::FETCH_ASSOC);
-
-if (!$row)
-{
-	header('location: ' . BASE_URL);
+if (!$row) {
+	?>
+	<div class="page-banner" style="background-image:url(<?= BASE_URL; ?>assets/uploads/department-1.png);">
+		<div class="overlay"></div>
+		<div class="container">
+			<div class="row">
+				<div class="col-md-12 text-center">
+					<div class="banner-text">
+						<span class="ps-section-badge mb-2"><i class="fas fa-user-md me-1"></i> Corpo Clínico</span>
+						<h1 class="mt-2 mb-2">Profissional não encontrado</h1>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+	<section class="doctor-detail" style="padding: 60px 0 80px 0;">
+		<div class="container text-center">
+			<div class="mx-auto p-5 bg-white rounded-4 shadow-sm border" style="max-width: 560px;">
+				<i class="fas fa-user-md fs-1 text-primary mb-3 d-block"></i>
+				<h2 class="h4 fw-bold mb-2">Perfil indisponível no momento</h2>
+				<p class="text-muted mb-4">Não encontramos o profissional solicitado ou ele não está ativo no catálogo atual.</p>
+				<a href="<?= BASE_URL; ?>page/medicos" class="btn btn-foco-primary px-4 py-2 text-decoration-none">
+					<i class="fas fa-arrow-left me-2"></i> Ver Corpo Clínico
+				</a>
+			</div>
+		</div>
+	</section>
+	<?php
+	require_once('footer.php');
 	exit;
 }
 

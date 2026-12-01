@@ -327,7 +327,12 @@ $email   = $row2['dep_email'] ?? '';
         // Bloqueio de rota segura caso a página tenha sido desativada pelo administrador
         $cur_page_clean = strtolower(str_replace('.php', '', $cur_page));
         if ($cur_page !== 'index.php' && $cur_page_clean !== 'page' && !empty($cur_page_clean) && function_exists('pronto_is_page_active')) {
-            if (!pronto_is_page_active($cur_page_clean, $pdo)) {
+            $route_active = pronto_is_page_active($cur_page_clean, $pdo);
+            // O perfil individual (/doctor/<slug>) permanece ativo se 'doctor' ou 'medicos' estiver ativo
+            if (!$route_active && $cur_page_clean === 'doctor') {
+                $route_active = pronto_is_page_active('medicos', $pdo);
+            }
+            if (!$route_active) {
                 header("Location: " . BASE_URL . "?pagina_indisponivel=" . urlencode($cur_page_clean));
                 exit;
             }
@@ -794,6 +799,9 @@ $email   = $row2['dep_email'] ?? '';
                 }
 
                 if (!empty($slug)) {
+                    if ($script_name === 'doctor.php' && $slug === 'medicos') {
+                        return true;
+                    }
                     if (strpos($current_uri, '/' . $slug) !== false || $script_name === ($slug . '.php')) {
                         return true;
                     }
