@@ -117,7 +117,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
         exit;
     }
 
-    // 4. Obter Médicos Vinculados à Especialidade (Para Modal de Detalhes)
+    // 4. Obter Médicos Vinculados à Especialidade + Disponíveis para Vínculo
     if ($action === 'get_doctors') {
         $id = (int)($_POST['id'] ?? 0);
 
@@ -142,10 +142,66 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
             ];
         }
 
+        // Médicos que estão em outras especialidades (ou sem especialidade) para vínculo rápido
+        $stmt_avail = $pdo->prepare("SELECT doc.id, doc.name, doc.registro, doc.status, d.designation_name
+                                     FROM tbl_doctor doc
+                                     LEFT JOIN tbl_designation d ON doc.designation_id = d.designation_id
+                                     WHERE doc.designation_id IS NULL OR doc.designation_id != ?
+                                     ORDER BY doc.name ASC");
+        $stmt_avail->execute([$id]);
+        $disponiveis = [];
+        foreach ($stmt_avail->fetchAll(PDO::FETCH_ASSOC) as $av) {
+            $disponiveis[] = [
+                'id'          => (int)$av['id'],
+                'name'        => $av['name'],
+                'registro'    => $av['registro'] ?: 'Sem CRM',
+                'status'      => $av['status'] ?? 'Active',
+                'current_desig' => $av['designation_name'] ?: 'Sem especialidade'
+            ];
+        }
+
         echo json_encode([
-            'status'  => 'success',
-            'doctors' => $lista_formatada
+            'status'            => 'success',
+            'doctors'           => $lista_formatada,
+            'available_doctors' => $disponiveis
         ]);
+        exit;
+    }
+
+    // 5. Vincular Médico Existente à Especialidade via AJAX
+    if ($action === 'link_doctor') {
+        $designation_id = (int)($_POST['designation_id'] ?? 0);
+        $doctor_id      = (int)($_POST['doctor_id'] ?? 0);
+
+        if ($designation_id <= 0 || $doctor_id <= 0) {
+            echo json_encode(['status' => 'error', 'message' => 'Selecione um médico válido para vincular.']);
+            exit;
+        }
+
+        $chkDesig = $pdo->prepare("SELECT designation_name FROM tbl_designation WHERE designation_id = ? LIMIT 1");
+        $chkDesig->execute([$designation_id]);
+        $desigName = $chkDesig->fetchColumn();
+
+        $chkDoc = $pdo->prepare("SELECT name FROM tbl_doctor WHERE id = ? LIMIT 1");
+        $chkDoc->execute([$doctor_id]);
+        $docName = $chkDoc->fetchColumn();
+
+        if (!$desigName || !$docName) {
+            echo json_encode(['status' => 'error', 'message' => 'Especialidade ou médico não encontrado.']);
+            exit;
+        }
+
+        try {
+            $upd = $pdo->prepare("UPDATE tbl_doctor SET designation_id = ? WHERE id = ?");
+            $upd->execute([$designation_id, $doctor_id]);
+
+            echo json_encode([
+                'status'  => 'success',
+                'message' => "Dr(a). {$docName} vinculado(a) à especialidade {$desigName} com sucesso!"
+            ]);
+        } catch (Exception $e) {
+            echo json_encode(['status' => 'error', 'message' => 'Erro ao vincular médico: ' . $e->getMessage()]);
+        }
         exit;
     }
 }
@@ -415,7 +471,8 @@ foreach ($designations as $desig) {
                                                 class="btn btn-sm p-0 border-0 bg-transparent btn-view-doctors" 
                                                 data-id="<?= $d_id; ?>" 
                                                 data-name="<?= $d_name; ?>" 
-                                                title="Clique para ver os médicos vinculados">
+                                                data-bs-toggle="tooltip"
+                                                title="Clique para ver ou vincular médicos">
                                             <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill badge-count-pill d-inline-flex align-items-center gap-1 shadow-2xs">
                                                 <i class="bi bi-person-check-fill"></i>
                                                 <span><?= $tot_docs; ?> <?= $tot_docs === 1 ? 'médico' : 'médicos'; ?></span>
@@ -423,24 +480,41 @@ foreach ($designations as $desig) {
                                             </span>
                                         </button>
                                     <?php else: ?>
-                                        <span class="badge bg-body-secondary text-body-secondary border rounded-pill badge-count-pill d-inline-flex align-items-center gap-1">
-                                            <i class="bi bi-dash-circle"></i> Nenhum médico
-                                        </span>
+                                        <button type="button" 
+                                                class="btn btn-sm p-0 border-0 bg-transparent btn-view-doctors" 
+                                                data-id="<?= $d_id; ?>" 
+                                                data-name="<?= $d_name; ?>" 
+                                                data-bs-toggle="tooltip"
+                                                title="Nenhum médico vinculado — clique para vincular ou cadastrar">
+                                            <span class="badge bg-warning-subtle text-warning border border-warning-subtle rounded-pill badge-count-pill d-inline-flex align-items-center gap-1 shadow-2xs">
+                                                <i class="bi bi-person-plus-fill"></i>
+                                                <span>Sem vínculo · Vincular</span>
+                                            </span>
+                                        </button>
                                     <?php endif; ?>
                                 </td>
 
                                 <!-- Botões de Ação -->
                                 <td class="text-center">
                                     <div class="btn-group btn-group-sm" role="group">
-                                        <!-- Ver Médicos (Se houver) -->
+                                        <!-- Ver Médicos / Vincular -->
                                         <?php if ($tot_docs > 0): ?>
                                             <button type="button" 
                                                     class="btn btn-outline-info btn-view-doctors" 
                                                     data-id="<?= $d_id; ?>" 
                                                     data-name="<?= $d_name; ?>" 
                                                     data-bs-toggle="tooltip" 
-                                                    title="Ver médicos desta especialidade">
+                                                    title="Ver médicos e vínculos desta especialidade">
                                                 <i class="bi bi-eye"></i>
+                                            </button>
+                                        <?php else: ?>
+                                            <button type="button" 
+                                                    class="btn btn-outline-success btn-view-doctors" 
+                                                    data-id="<?= $d_id; ?>" 
+                                                    data-name="<?= $d_name; ?>" 
+                                                    data-bs-toggle="tooltip" 
+                                                    title="Vincular médico a esta especialidade">
+                                                <i class="bi bi-person-plus"></i>
                                             </button>
                                         <?php endif; ?>
 
@@ -603,6 +677,27 @@ foreach ($designations as $desig) {
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
             </div>
             <div class="modal-body p-3">
+                <!-- Caixa Rápida de Vínculo de Médico Existente -->
+                <div class="p-3 mb-3 rounded-3 bg-body-tertiary border">
+                    <div class="fw-semibold small text-body mb-2 d-flex align-items-center gap-2">
+                        <i class="bi bi-person-plus-fill text-success"></i>
+                        <span>Vincular médico já cadastrado a esta especialidade</span>
+                    </div>
+                    <form id="formLinkDoctorDesig" data-ajax="true" data-no-spa="true" class="no-spa row g-2 align-items-center">
+                        <input type="hidden" id="link_designation_id" name="designation_id" value="">
+                        <div class="col-12 col-sm-8">
+                            <select id="selectLinkDoctor" name="doctor_id" class="form-select form-select-sm bg-body text-body border">
+                                <option value="">Carregando médicos disponíveis...</option>
+                            </select>
+                        </div>
+                        <div class="col-12 col-sm-4 d-grid">
+                            <button type="submit" id="btnConfirmLinkDoctor" class="btn btn-success btn-sm rounded-pill fw-semibold">
+                                <i class="bi bi-link-45deg me-1"></i> Vincular Médico
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
                 <div id="modalDoctorsLoading" class="text-center py-4">
                     <div class="spinner-border text-primary spinner-border-sm me-2" role="status"></div>
                     <span class="text-body-secondary small">Carregando médicos da especialidade...</span>
@@ -626,13 +721,14 @@ foreach ($designations as $desig) {
                     </div>
                 </div>
                 <div id="modalDoctorsEmpty" class="text-center py-4 d-none text-body-secondary">
-                    <i class="bi bi-people fs-1 d-block mb-1 text-body-tertiary"></i>
-                    <p class="small mb-0">Nenhum médico vinculado a esta especialidade no momento.</p>
+                    <i class="bi bi-people fs-1 d-block mb-2 text-body-tertiary"></i>
+                    <h6 class="fw-bold text-body mb-1">Nenhum médico vinculado no momento</h6>
+                    <p class="small mb-0">Selecione um médico já cadastrado acima para vincular a esta especialidade ou clique em <strong>Cadastrar Novo Médico</strong> abaixo.</p>
                 </div>
             </div>
             <div class="modal-footer bg-body-tertiary border-top py-2 px-4 d-flex justify-content-between">
                 <a href="doctor-add.php" class="btn btn-outline-primary btn-sm rounded-pill px-3" id="btnModalAddDoctorDesig">
-                    <i class="bi bi-plus-lg me-1"></i> Vincular Novo Médico
+                    <i class="bi bi-plus-lg me-1"></i> Cadastrar Novo Médico
                 </a>
                 <button type="button" class="btn btn-secondary btn-sm rounded-pill px-3" data-bs-dismiss="modal">
                     Fechar
@@ -704,6 +800,43 @@ foreach ($designations as $desig) {
         if (countSpan) countSpan.textContent = visiveis;
     }
 
+    let activeModalDesigId = '';
+    let activeModalDesigName = '';
+    let needsRefreshOnModalClose = false;
+
+    function preencherSelectMedicosDisponiveis(availableDoctors) {
+        const selectEl = document.getElementById('selectLinkDoctor');
+        const btnLink  = document.getElementById('btnConfirmLinkDoctor');
+        if (!selectEl) return;
+
+        selectEl.innerHTML = '';
+        if (!availableDoctors || availableDoctors.length === 0) {
+            const opt = document.createElement('option');
+            opt.value = '';
+            opt.textContent = 'Todos os médicos já pertencem a esta especialidade';
+            selectEl.appendChild(opt);
+            selectEl.disabled = true;
+            if (btnLink) btnLink.disabled = true;
+            return;
+        }
+
+        const placeholder = document.createElement('option');
+        placeholder.value = '';
+        placeholder.textContent = 'Selecione um médico para vincular...';
+        selectEl.appendChild(placeholder);
+
+        availableDoctors.forEach(av => {
+            const opt = document.createElement('option');
+            opt.value = av.id;
+            const statusTxt = av.status === 'Active' ? '' : ' [Inativo]';
+            opt.textContent = `${av.name} (${av.current_desig})${statusTxt}`;
+            selectEl.appendChild(opt);
+        });
+
+        selectEl.disabled = false;
+        if (btnLink) btnLink.disabled = false;
+    }
+
     function abrirModalMedicos(id, name) {
         const modalViewDocsEl = document.getElementById('modalViewDoctors');
         const modalTitleSub   = document.getElementById('modalViewDoctorsSub');
@@ -711,15 +844,27 @@ foreach ($designations as $desig) {
         const listDocsEl      = document.getElementById('modalDoctorsList');
         const emptyDocsEl     = document.getElementById('modalDoctorsEmpty');
         const tbodyDocs       = document.getElementById('modalDoctorsTableBody');
+        const inputLinkDesig  = document.getElementById('link_designation_id');
+        const btnAddNew       = document.getElementById('btnModalAddDoctorDesig');
+        const selectEl        = document.getElementById('selectLinkDoctor');
 
         if (!modalViewDocsEl) return;
+        activeModalDesigId = id;
+        activeModalDesigName = name;
+
         if (modalTitleSub) modalTitleSub.textContent = `Especialidade: ${name}`;
+        if (inputLinkDesig) inputLinkDesig.value = id;
+        if (btnAddNew) btnAddNew.setAttribute('href', 'doctor-add.php?designation_id=' + encodeURIComponent(id));
+        if (selectEl) {
+            selectEl.innerHTML = '<option value="">Carregando médicos disponíveis...</option>';
+            selectEl.disabled = true;
+        }
 
         if (loadingDocsEl) loadingDocsEl.classList.remove('d-none');
         if (listDocsEl) listDocsEl.classList.add('d-none');
         if (emptyDocsEl) {
             emptyDocsEl.classList.add('d-none');
-            emptyDocsEl.innerHTML = '<i class="bi bi-people fs-1 d-block mb-1 text-body-tertiary"></i><p class="small mb-0">Nenhum médico vinculado a esta especialidade no momento.</p>';
+            emptyDocsEl.innerHTML = '<i class="bi bi-people fs-1 d-block mb-2 text-body-tertiary"></i><h6 class="fw-bold text-body mb-1">Nenhum médico vinculado no momento</h6><p class="small mb-0">Selecione um médico já cadastrado acima para vincular a esta especialidade ou clique em <strong>Cadastrar Novo Médico</strong> abaixo.</p>';
         }
         if (tbodyDocs) tbodyDocs.innerHTML = '';
 
@@ -738,6 +883,8 @@ foreach ($designations as $desig) {
         .then(res => res.json())
         .then(data => {
             if (loadingDocsEl) loadingDocsEl.classList.add('d-none');
+
+            preencherSelectMedicosDisponiveis(data.available_doctors || []);
 
             if (data.status === 'success' && data.doctors && data.doctors.length > 0) {
                 let htmlRows = '';
@@ -968,10 +1115,107 @@ foreach ($designations as $desig) {
             }
         });
 
-        // Submissão AJAX dos formulários Adicionar / Editar
+            // Fecha e atualiza contadores da página se houve vínculo novo
+        document.addEventListener('hidden.bs.modal', function (e) {
+            if (e.target && e.target.id === 'modalViewDoctors' && needsRefreshOnModalClose) {
+                needsRefreshOnModalClose = false;
+                if (typeof window.loadPageSPA === 'function') {
+                    window.loadPageSPA('designation.php', false);
+                } else {
+                    window.location.reload();
+                }
+            }
+        });
+
+        // Submissão AJAX dos formulários Adicionar / Editar / Vincular Médico
         document.addEventListener('submit', function (e) {
             const form = e.target;
             if (!form) return;
+
+            if (form.id === 'formLinkDoctorDesig') {
+                e.preventDefault();
+                e.stopPropagation();
+
+                const selectEl   = document.getElementById('selectLinkDoctor');
+                const btnLink    = document.getElementById('btnConfirmLinkDoctor');
+                const desigId    = document.getElementById('link_designation_id')?.value || activeModalDesigId;
+                const doctorId   = selectEl ? selectEl.value : '';
+
+                if (!doctorId) {
+                    if (typeof Swal !== 'undefined') {
+                        Swal.fire({
+                            icon: 'warning',
+                            title: 'Selecione um médico',
+                            text: 'Escolha um profissional na lista para vincular a esta especialidade.',
+                            confirmButtonColor: '#0a6b74'
+                        });
+                    }
+                    return;
+                }
+
+                const btnOrig = btnLink ? btnLink.innerHTML : '';
+                if (btnLink) {
+                    btnLink.disabled = true;
+                    btnLink.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Vinculando...';
+                }
+
+                const formData = new FormData();
+                formData.append('action', 'link_doctor');
+                formData.append('designation_id', desigId);
+                formData.append('doctor_id', doctorId);
+
+                fetch('designation.php', {
+                    method: 'POST',
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                    body: formData
+                })
+                .then(res => res.json())
+                .then(data => {
+                    if (btnLink) {
+                        btnLink.disabled = false;
+                        btnLink.innerHTML = btnOrig;
+                    }
+
+                    if (data.status === 'success') {
+                        needsRefreshOnModalClose = true;
+                        if (typeof toastr !== 'undefined') {
+                            toastr.success(data.message, 'Vínculo Atualizado');
+                        } else if (typeof Swal !== 'undefined') {
+                            Swal.fire({
+                                icon: 'success',
+                                title: 'Médico Vinculado!',
+                                text: data.message,
+                                timer: 1400,
+                                showConfirmButton: false
+                            });
+                        }
+                        abrirModalMedicos(desigId, activeModalDesigName);
+                    } else if (typeof Swal !== 'undefined') {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Não foi possível vincular',
+                            text: data.message || 'Erro ao atualizar vínculo do médico.',
+                            confirmButtonColor: '#0a6b74'
+                        });
+                    }
+                })
+                .catch(err => {
+                    console.error(err);
+                    if (btnLink) {
+                        btnLink.disabled = false;
+                        btnLink.innerHTML = btnOrig;
+                    }
+                    if (typeof Swal !== 'undefined') {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Falha de Comunicação',
+                            text: 'Erro ao se comunicar com o servidor.',
+                            confirmButtonColor: '#0a6b74'
+                        });
+                    }
+                });
+                return;
+            }
 
             if (form.id === 'formAddDesignation') {
                 e.preventDefault();
