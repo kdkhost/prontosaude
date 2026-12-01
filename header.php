@@ -13,6 +13,13 @@ try {
 } catch (Exception $e) {
     // Falha silenciosa
 }
+// Garante colunas do preloader configurável antes de ler tbl_settings
+if (file_exists(__DIR__ . '/inc/preloader_helper.php')) {
+    require_once(__DIR__ . '/inc/preloader_helper.php');
+    if (isset($pdo) && $pdo instanceof PDO) {
+        pronto_ensure_preloader_columns($pdo);
+    }
+}
 // Getting the basic data for the website from database
 $statement = $pdo->prepare("SELECT * FROM tbl_settings WHERE id=1");
 $statement->execute();
@@ -688,23 +695,11 @@ $email   = $row2['dep_email'] ?? '';
         } catch (Exception $e) {}
         ?>
 
-        <?php if($preloader == 1): ?>
-        <!-- Preloader Oficial Pronto Saúde (Configurável no Painel Admin) -->
-        <div id="preloader" aria-hidden="true">
-            <div id="status">
-                <div class="ps-preloader-spinner-wrap">
-                    <div class="ps-preloader-ring"></div>
-                    <div class="ps-preloader-center">
-                        <i class="fas fa-heartbeat ps-preloader-icon"></i>
-                    </div>
-                </div>
-                <div class="ps-preloader-brand">
-                    <span class="ps-preloader-title">Pronto Saúde</span>
-                    <span class="ps-preloader-sub">Cuidando de você com excelência...</span>
-                </div>
-            </div>
-        </div>
-        <?php endif; ?>
+        <?php
+        if (function_exists('pronto_render_preloader')) {
+            echo pronto_render_preloader(is_array($row ?? null) ? $row : ['preloader' => $preloader ?? 1], 'site');
+        }
+        ?>
 
         <?php
         // Carregamento de mídias sociais

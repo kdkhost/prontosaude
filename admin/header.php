@@ -120,6 +120,23 @@ $logo_dark = !empty($row['logo_dark']) ? $row['logo_dark'] : (file_exists('../as
 </head>
 
 <body class="layout-fixed sidebar-expand-lg bg-body-tertiary">
+<?php
+$ps_is_ajax_req = (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest');
+$ps_req_method  = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
+if (!$ps_is_ajax_req && $ps_req_method === 'GET' && file_exists(__DIR__ . '/../inc/preloader_helper.php')) {
+	require_once(__DIR__ . '/../inc/preloader_helper.php');
+	try {
+		if (isset($pdo) && $pdo instanceof PDO) {
+			pronto_ensure_preloader_columns($pdo);
+			$ps_pl_stmt = $pdo->query("SELECT * FROM tbl_settings WHERE id = 1 LIMIT 1");
+			$ps_pl_row  = $ps_pl_stmt ? ($ps_pl_stmt->fetch(PDO::FETCH_ASSOC) ?: []) : [];
+			if (!empty($ps_pl_row) && function_exists('pronto_render_preloader')) {
+				echo pronto_render_preloader($ps_pl_row, 'admin');
+			}
+		}
+	} catch (Throwable $e) {}
+}
+?>
 	<div class="app-wrapper">
 
 		<!-- Barra de Navegação Superior (Header / Navbar Fixa na Mesma Cor Escura da Sidebar) -->

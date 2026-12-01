@@ -8,6 +8,13 @@ $success_message2 = '';
 // Recupera a aba ativa a partir de POST, GET ou padrão tab_1
 $active_tab = $_POST['active_tab'] ?? ($_GET['tab'] ?? 'tab_1');
 
+if (file_exists(__DIR__ . '/../inc/preloader_helper.php')) {
+	require_once(__DIR__ . '/../inc/preloader_helper.php');
+	if (isset($pdo) && $pdo instanceof PDO) {
+		pronto_ensure_preloader_columns($pdo);
+	}
+}
+
 // Garante a existência da coluna logo_dark em tbl_settings de forma transparente
 try {
 	$pdo->query("SELECT logo_dark FROM tbl_settings LIMIT 1");
@@ -534,17 +541,87 @@ if(isset($_POST['form8'])) {
 	$success_message = 'A cor principal e o status do tema dark/light do site público foram atualizados com sucesso.';
 }
 
-// Preloader
-if(isset($_POST['BtnPreloader'])) {
+// Preloader (Site Público & Painel Admin - Tradicional e AJAX)
+if (isset($_POST['BtnPreloader']) || isset($_POST['save_preloader_ajax'])) {
 	$active_tab = 'tab_9';
-	$preloader = intval($_POST['preloader'] ?? 0);
-    $update = $pdo->prepare("UPDATE tbl_settings SET preloader=? WHERE id=1");
-	$update->execute(array($preloader));
-	    	
-	if($preloader == 1){
-	    $success_message = 'O <b>Preloader</b> de carregamento foi ativado com sucesso.';
-	} else {
-	    $success_message2 = 'O <b>Preloader</b> de carregamento foi desativado com sucesso.';
+	$is_pl_ajax = (($_POST['is_ajax'] ?? '') === '1' || isset($_POST['save_preloader_ajax']));
+
+	$raw_pl = [
+		'preloader'              => isset($_POST['preloader']) ? (int)$_POST['preloader'] : 0,
+		'preloader_admin'        => isset($_POST['preloader_admin']) ? (int)$_POST['preloader_admin'] : 0,
+		'preloader_style'        => trim((string)($_POST['preloader_style'] ?? 'hospital_pulse')),
+		'preloader_theme'        => trim((string)($_POST['preloader_theme'] ?? 'auto')),
+		'preloader_accent_color' => trim((string)($_POST['preloader_accent_color'] ?? '#0a6b74')),
+		'preloader_title'        => mb_substr(trim((string)($_POST['preloader_title'] ?? 'Pronto Saúde')), 0, 80, 'UTF-8'),
+		'preloader_subtitle'     => mb_substr(trim((string)($_POST['preloader_subtitle'] ?? '')), 0, 150, 'UTF-8'),
+		'preloader_show_text'    => isset($_POST['preloader_show_text']) ? 1 : 0,
+		'preloader_speed'        => trim((string)($_POST['preloader_speed'] ?? 'normal')),
+		'preloader_timeout_ms'   => (int)($_POST['preloader_timeout_ms'] ?? 350),
+	];
+
+	$pl_norm = function_exists('pronto_normalize_preloader_config')
+		? pronto_normalize_preloader_config($raw_pl)
+		: $raw_pl;
+
+	$preloader = $pl_norm['preloader'] ? 1 : 0;
+	$pl_admin  = $pl_norm['preloader_admin'] ? 1 : 0;
+
+	try {
+		$update = $pdo->prepare("UPDATE tbl_settings SET
+			preloader = ?,
+			preloader_admin = ?,
+			preloader_style = ?,
+			preloader_theme = ?,
+			preloader_accent_color = ?,
+			preloader_title = ?,
+			preloader_subtitle = ?,
+			preloader_show_text = ?,
+			preloader_speed = ?,
+			preloader_timeout_ms = ?
+			WHERE id = 1");
+		$update->execute([
+			$preloader,
+			$pl_admin,
+			$pl_norm['preloader_style'],
+			$pl_norm['preloader_theme'],
+			$pl_norm['preloader_accent_color'],
+			$pl_norm['preloader_title'],
+			$pl_norm['preloader_subtitle'],
+			$pl_norm['preloader_show_text'],
+			$pl_norm['preloader_speed'],
+			$pl_norm['preloader_timeout_ms'],
+		]);
+
+		$msg = 'Configurações do Preloader atualizadas com sucesso.';
+		if ($preloader === 1 && $pl_admin === 1) {
+			$msg = 'Preloader personalizado ativado para o Site Público e para o Painel Admin.';
+		} elseif ($preloader === 1 && $pl_admin === 0) {
+			$msg = 'Preloader atualizado e ativo no Site Público (desativado no Painel Admin).';
+		} elseif ($preloader === 0 && $pl_admin === 1) {
+			$msg = 'Preloader atualizado e ativo apenas no Painel Admin.';
+		} else {
+			$msg = 'Preloader desativado tanto no Site Público quanto no Painel Admin.';
+		}
+
+		if ($is_pl_ajax) {
+			while (ob_get_level() > 0) { ob_end_clean(); }
+			header('Content-Type: application/json; charset=utf-8');
+			echo json_encode(['status' => 'success', 'message' => $msg, 'config' => $pl_norm], JSON_UNESCAPED_UNICODE);
+			exit;
+		}
+		if ($preloader == 1 || $pl_admin == 1) {
+			$success_message = $msg;
+		} else {
+			$success_message2 = $msg;
+		}
+	} catch (Exception $e) {
+		if ($is_pl_ajax) {
+			while (ob_get_level() > 0) { ob_end_clean(); }
+			header('Content-Type: application/json; charset=utf-8');
+			echo json_encode(['status' => 'error', 'message' => 'Erro ao salvar configurações do preloader: ' . $e->getMessage()], JSON_UNESCAPED_UNICODE);
+			exit;
+		}
+		$error_message .= 'Erro ao salvar configurações do preloader: ' . htmlspecialchars($e->getMessage()) . '<br>';
 	}
 }
 
@@ -684,7 +761,17 @@ $home_about_btn2_text       = $row['home_about_btn2_text'] ?? 'Falar com Atenden
 $home_about_btn2_url        = $row['home_about_btn2_url'] ?? '';
 
 $color                           = $row['color'] ?? '0a6b74';
-$preloader                       = $row['preloader'] ?? 0;
+$pl_cfg                          = function_exists('pronto_normalize_preloader_config') ? pronto_normalize_preloader_config($row) : [];
+$preloader                       = $pl_cfg['preloader'] ?? ($row['preloader'] ?? 0);
+$preloader_admin                 = $pl_cfg['preloader_admin'] ?? 0;
+$preloader_style                 = $pl_cfg['preloader_style'] ?? 'hospital_pulse';
+$preloader_theme                 = $pl_cfg['preloader_theme'] ?? 'auto';
+$preloader_accent_color          = $pl_cfg['preloader_accent_color'] ?? '#0a6b74';
+$preloader_title                 = $pl_cfg['preloader_title'] ?? 'Pronto Saúde';
+$preloader_subtitle              = $pl_cfg['preloader_subtitle'] ?? 'Cuidando de você com excelência...';
+$preloader_show_text             = $pl_cfg['preloader_show_text'] ?? 1;
+$preloader_speed                 = $pl_cfg['preloader_speed'] ?? 'normal';
+$preloader_timeout_ms            = $pl_cfg['preloader_timeout_ms'] ?? 350;
 $frontend_dark_mode_status       = intval($row['frontend_dark_mode_status'] ?? 1);
 $recaptcha_status                = $row['recaptcha_status'] ?? 0;
 $recaptcha_site_key              = $row['recaptcha_site_key'] ?? '';
@@ -2076,55 +2163,272 @@ $recaptcha_secret_key            = $row['recaptcha_secret_key'] ?? '';
 					</div>
 
 					<!-- ========================================================
-					     ABA 9: PRELOADER DE INICIALIZAÇÃO
+					     ABA 9: PRELOADER DE INICIALIZAÇÃO (PERSONALIZÁVEL)
 					     ======================================================== -->
-					<div class="tab-pane fade <?= ($active_tab == 'tab_9') ? 'show active' : ''; ?>" id="tab_9" role="tabpanel" aria-labelledby="tab9-btn">
-						<form action="" method="post">
-							<input type="hidden" name="active_tab" value="tab_9">
+					<?php
+					$pl_catalog = function_exists('pronto_get_preloader_catalog') ? pronto_get_preloader_catalog() : [];
+					$pl_themes  = function_exists('pronto_get_preloader_themes') ? pronto_get_preloader_themes() : [];
+					if (function_exists('pronto_get_preloader_styles')) {
+						echo pronto_get_preloader_styles();
+					}
+					?>
+					<style>
+					.ps-pl-preview-box {
+						position: relative;
+						min-height: 290px;
+						border-radius: 14px;
+						display: flex;
+						align-items: center;
+						justify-content: center;
+						overflow: hidden;
+						background: var(--ps-pl-bg, #ffffff);
+						border: 1px solid var(--bs-border-color, rgba(148,163,184,0.28));
+						transition: background 0.28s ease;
+						--ps-pl-accent: <?= htmlspecialchars($preloader_accent_color, ENT_QUOTES, 'UTF-8'); ?>;
+						--ps-pl-sec: #10b981;
+						--ps-pl-dur: 1s;
+					}
+					.ps-pl-style-option {
+						position: relative;
+						cursor: pointer;
+						border-radius: 12px;
+						border: 1.5px solid var(--bs-border-color, rgba(148,163,184,0.25));
+						background: var(--bs-body-bg);
+						padding: 12px 10px;
+						transition: all 0.2s ease;
+						height: 100%;
+						display: flex;
+						flex-direction: column;
+						align-items: center;
+						text-align: center;
+					}
+					.ps-pl-style-option:hover {
+						border-color: var(--ps-pl-preview-color, #0a6b74);
+						transform: translateY(-2px);
+						box-shadow: 0 6px 16px rgba(10, 107, 116, 0.12);
+					}
+					.ps-pl-style-radio:checked + .ps-pl-style-option {
+						border-color: var(--ps-pl-preview-color, #0a6b74);
+						background: rgba(10, 107, 116, 0.08);
+						box-shadow: 0 0 0 3px rgba(10, 107, 116, 0.16);
+					}
+					.ps-pl-mini-stage {
+						width: 84px;
+						height: 62px;
+						display: flex;
+						align-items: center;
+						justify-content: center;
+						overflow: hidden;
+						margin-bottom: 8px;
+						--ps-pl-accent: <?= htmlspecialchars($preloader_accent_color, ENT_QUOTES, 'UTF-8'); ?>;
+						--ps-pl-sec: #10b981;
+						--ps-pl-dur: 1s;
+					}
+					.ps-pl-mini-stage > .ps-pl-shape {
+						transform: scale(0.58);
+						transform-origin: center;
+					}
+					.ps-pl-swatch {
+						width: 28px;
+						height: 28px;
+						border-radius: 50%;
+						border: 2px solid var(--bs-body-bg);
+						box-shadow: 0 0 0 1px var(--bs-border-color);
+						cursor: pointer;
+						transition: transform 0.15s ease;
+					}
+					.ps-pl-swatch:hover { transform: scale(1.12); }
+					</style>
 
-							<div class="row g-4 align-items-center">
-								<div class="col-lg-6">
-									<div class="card border shadow-xs">
-										<div class="card-header bg-body-tertiary py-2 px-3 fw-bold text-primary">
-											<i class="bi bi-hourglass-split me-1"></i> Controle do Preloader
+					<div class="tab-pane fade <?= ($active_tab == 'tab_9') ? 'show active' : ''; ?>" id="tab_9" role="tabpanel" aria-labelledby="tab9-btn">
+						<form action="" method="post" id="formPreloaderSettings" data-ajax="true" data-no-spa="true" class="no-spa">
+							<input type="hidden" name="active_tab" value="tab_9">
+							<input type="hidden" name="BtnPreloader" value="1">
+
+							<div class="row g-4 align-items-start">
+								<!-- Coluna de Controles -->
+								<div class="col-lg-7">
+									<!-- Card 1: Ambientes Ativos -->
+									<div class="card border shadow-xs mb-4">
+										<div class="card-header bg-body-tertiary py-2 px-3 fw-bold text-primary d-flex align-items-center justify-content-between">
+											<span><i class="bi bi-toggles me-1"></i> Onde o Preloader Deve Aparecer</span>
+											<span class="badge bg-primary-subtle text-primary rounded-pill">Site &amp; Painel</span>
 										</div>
 										<div class="card-body">
-											<p class="text-body-secondary small mb-3">
-												O preloader exibe uma animação elegante durante o carregamento inicial dos elementos pesados da página.
-											</p>
-
-											<div class="d-flex align-items-center gap-4 py-2">
-												<div class="form-check">
-													<input class="form-check-input" type="radio" name="preloader" id="preloader_on" value="1" <?= ($preloader == 1) ? 'checked' : ''; ?>>
-													<label class="form-check-label fw-bold text-success" for="preloader_on">
-														<i class="bi bi-play-circle-fill me-1"></i> Preloader Ativado
-													</label>
+											<div class="row g-3">
+												<div class="col-md-6">
+													<div class="p-3 rounded-3 border bg-body-tertiary h-100 d-flex align-items-center justify-content-between gap-2">
+														<div>
+															<div class="fw-bold text-body"><i class="bi bi-globe2 me-1 text-primary"></i> Site Público</div>
+															<div class="small text-body-secondary">Tela inicial de abertura do portal para visitantes.</div>
+														</div>
+														<div class="form-check form-switch m-0">
+															<input class="form-check-input" type="checkbox" role="switch" id="pl_site_switch" name="preloader" value="1" <?= ($preloader == 1) ? 'checked' : ''; ?> style="width: 2.75em; height: 1.45em; cursor: pointer;">
+														</div>
+													</div>
 												</div>
-
-												<div class="form-check">
-													<input class="form-check-input" type="radio" name="preloader" id="preloader_off" value="0" <?= ($preloader == 0) ? 'checked' : ''; ?>>
-													<label class="form-check-label fw-bold text-body-secondary" for="preloader_off">
-														<i class="bi bi-stop-circle-fill me-1"></i> Desativado
-													</label>
+												<div class="col-md-6">
+													<div class="p-3 rounded-3 border bg-body-tertiary h-100 d-flex align-items-center justify-content-between gap-2">
+														<div>
+															<div class="fw-bold text-body"><i class="bi bi-speedometer2 me-1 text-success"></i> Painel Administrativo</div>
+															<div class="small text-body-secondary">Carregamento completo (F5/login), sem travar trocas SPA.</div>
+														</div>
+														<div class="form-check form-switch m-0">
+															<input class="form-check-input" type="checkbox" role="switch" id="pl_admin_switch" name="preloader_admin" value="1" <?= ($preloader_admin == 1) ? 'checked' : ''; ?> style="width: 2.75em; height: 1.45em; cursor: pointer;">
+														</div>
+													</div>
 												</div>
 											</div>
 										</div>
 									</div>
 
-									<div class="mt-4">
-										<button type="submit" class="btn btn-primary d-inline-flex align-items-center gap-2 px-4 shadow-sm" name="BtnPreloader">
-											<i class="bi bi-check-circle-fill"></i> Salvar Status do Preloader
-										</button>
+									<!-- Card 2: Catálogo de Animações e Formas -->
+									<div class="card border shadow-xs mb-4">
+										<div class="card-header bg-body-tertiary py-2 px-3 fw-bold text-primary d-flex align-items-center justify-content-between">
+											<span><i class="bi bi-stars me-1"></i> Forma &amp; Animação do Preloader</span>
+											<span class="small text-body-secondary fw-normal"><?= count($pl_catalog); ?> estilos disponíveis</span>
+										</div>
+										<div class="card-body">
+											<div class="row g-2" id="plStyleGrid">
+												<?php foreach ($pl_catalog as $styleKey => $styleMeta):
+													$isChecked = ($preloader_style === $styleKey);
+													$radioId   = 'pl_style_' . $styleKey;
+												?>
+												<div class="col-6 col-md-4 col-xl-3">
+													<input type="radio" class="btn-check ps-pl-style-radio" name="preloader_style" id="<?= htmlspecialchars($radioId); ?>" value="<?= htmlspecialchars($styleKey); ?>" <?= $isChecked ? 'checked' : ''; ?> autocomplete="off">
+													<label class="ps-pl-style-option w-100" for="<?= htmlspecialchars($radioId); ?>">
+														<div class="ps-pl-mini-stage">
+															<?= function_exists('pronto_render_preloader_shape') ? pronto_render_preloader_shape($styleKey) : ''; ?>
+														</div>
+														<div class="fw-bold small text-body mb-1" style="line-height: 1.2;"><?= htmlspecialchars($styleMeta['label']); ?></div>
+														<div class="text-body-secondary" style="font-size: 0.7rem; line-height: 1.25;"><?= htmlspecialchars($styleMeta['desc']); ?></div>
+													</label>
+													<template data-pl-shape-tpl="<?= htmlspecialchars($styleKey); ?>">
+														<?= function_exists('pronto_render_preloader_shape') ? pronto_render_preloader_shape($styleKey) : ''; ?>
+													</template>
+												</div>
+												<?php endforeach; ?>
+											</div>
+										</div>
+									</div>
+
+									<!-- Card 3: Padrão Visual, Velocidade e Textos -->
+									<div class="card border shadow-xs">
+										<div class="card-header bg-body-tertiary py-2 px-3 fw-bold text-primary">
+											<i class="bi bi-palette2 me-1"></i> Padrão de Aparência, Cor &amp; Textos
+										</div>
+										<div class="card-body">
+											<div class="row g-3">
+												<div class="col-md-6">
+													<label class="form-label fw-semibold small" for="pl_theme_select">Padrão de Fundo / Aparência</label>
+													<select name="preloader_theme" id="pl_theme_select" class="form-select">
+														<?php foreach ($pl_themes as $tKey => $tLabel): ?>
+														<option value="<?= htmlspecialchars($tKey); ?>" <?= ($preloader_theme === $tKey) ? 'selected' : ''; ?>>
+															<?= htmlspecialchars($tLabel); ?>
+														</option>
+														<?php endforeach; ?>
+													</select>
+												</div>
+
+												<div class="col-md-6">
+													<label class="form-label fw-semibold small" for="pl_accent_picker">Cor Principal da Animação</label>
+													<div class="d-flex align-items-center gap-2 flex-wrap">
+														<input type="color" id="pl_accent_picker" name="preloader_accent_color" class="form-control form-control-color no-mask" value="<?= htmlspecialchars($preloader_accent_color); ?>" title="Escolher cor da animação">
+														<input type="text" id="pl_accent_hex" class="form-control form-control-sm no-mask font-monospace" value="<?= htmlspecialchars($preloader_accent_color); ?>" maxlength="7" style="width: 92px;" readonly>
+														<div class="d-flex align-items-center gap-1 ms-auto">
+															<button type="button" class="ps-pl-swatch" data-pl-color="#0a6b74" style="background:#0a6b74;" title="Teal Pronto Saúde"></button>
+															<button type="button" class="ps-pl-swatch" data-pl-color="#10b981" style="background:#10b981;" title="Verde Esmeralda"></button>
+															<button type="button" class="ps-pl-swatch" data-pl-color="#0ea5e9" style="background:#0ea5e9;" title="Azul Clínico"></button>
+															<button type="button" class="ps-pl-swatch" data-pl-color="#6366f1" style="background:#6366f1;" title="Índigo"></button>
+															<button type="button" class="ps-pl-swatch" data-pl-color="#e11d48" style="background:#e11d48;" title="Cardio Rubi"></button>
+														</div>
+													</div>
+												</div>
+
+												<div class="col-md-6">
+													<label class="form-label fw-semibold small" for="pl_speed_select">Velocidade da Animação</label>
+													<select name="preloader_speed" id="pl_speed_select" class="form-select">
+														<option value="fast" <?= ($preloader_speed === 'fast') ? 'selected' : ''; ?>>Rápida (0.65s)</option>
+														<option value="normal" <?= ($preloader_speed === 'normal') ? 'selected' : ''; ?>>Normal / Fluida (1.0s)</option>
+														<option value="slow" <?= ($preloader_speed === 'slow') ? 'selected' : ''; ?>>Suave / Lenta (1.5s)</option>
+													</select>
+												</div>
+
+												<div class="col-md-6">
+													<label class="form-label fw-semibold small" for="pl_timeout_select">Tempo Mínimo de Exibição</label>
+													<select name="preloader_timeout_ms" id="pl_timeout_select" class="form-select">
+														<option value="0" <?= ((int)$preloader_timeout_ms === 0) ? 'selected' : ''; ?>>Imediato (apenas até carregar DOM)</option>
+														<option value="200" <?= ((int)$preloader_timeout_ms === 200) ? 'selected' : ''; ?>>Ultra rápido (200 ms)</option>
+														<option value="350" <?= ((int)$preloader_timeout_ms === 350) ? 'selected' : ''; ?>>Padrão equilibrado (350 ms)</option>
+														<option value="600" <?= ((int)$preloader_timeout_ms === 600) ? 'selected' : ''; ?>>Suave (600 ms)</option>
+														<option value="1000" <?= ((int)$preloader_timeout_ms === 1000) ? 'selected' : ''; ?>>Destaque institucional (1.0 s)</option>
+														<option value="1500" <?= ((int)$preloader_timeout_ms === 1500) ? 'selected' : ''; ?>>Longo (1.5 s)</option>
+													</select>
+												</div>
+
+												<div class="col-12">
+													<div class="form-check form-switch mb-2">
+														<input class="form-check-input" type="checkbox" role="switch" id="pl_show_text_switch" name="preloader_show_text" value="1" <?= ($preloader_show_text == 1) ? 'checked' : ''; ?>>
+														<label class="form-check-label fw-semibold small" for="pl_show_text_switch">
+															Exibir Título e Mensagem Institucional abaixo da animação
+														</label>
+													</div>
+												</div>
+
+												<div class="col-md-5 pl-text-fields-wrap">
+													<label class="form-label fw-semibold small" for="pl_title_input">Título Principal</label>
+													<input type="text" class="form-control no-mask" id="pl_title_input" name="preloader_title" maxlength="80" value="<?= htmlspecialchars($preloader_title); ?>" placeholder="Pronto Saúde">
+												</div>
+
+												<div class="col-md-7 pl-text-fields-wrap">
+													<label class="form-label fw-semibold small" for="pl_sub_input">Subtítulo / Frase de Apoio</label>
+													<input type="text" class="form-control no-mask" id="pl_sub_input" name="preloader_subtitle" maxlength="150" value="<?= htmlspecialchars($preloader_subtitle); ?>" placeholder="Cuidando de você com excelência...">
+												</div>
+											</div>
+										</div>
 									</div>
 								</div>
 
-								<div class="col-lg-6">
-									<div class="border rounded-3 p-4 bg-body-tertiary text-center shadow-xs">
-										<div class="small fw-semibold text-body-secondary mb-3">Animação Demonstrativa</div>
-										<div class="d-inline-flex align-items-center justify-content-center p-4 bg-body rounded-circle shadow-sm border border-2 border-primary" style="animation: pulse 1.8s infinite ease-in-out;">
-											<i class="bi bi-heart-pulse-fill text-primary fs-1"></i>
+								<!-- Coluna de Preview em Tempo Real + Ações -->
+								<div class="col-lg-5" style="position: sticky; top: 82px;">
+									<div class="card border shadow-xs">
+										<div class="card-header bg-body-tertiary py-2 px-3 fw-bold text-primary d-flex align-items-center justify-content-between">
+											<span><i class="bi bi-eye-fill me-1"></i> Pré-visualização em Tempo Real</span>
+											<button type="button" class="btn btn-sm btn-outline-primary py-1 px-2" id="btnTestPlFullscreen">
+												<i class="bi bi-arrows-fullscreen me-1"></i> Simular Tela Cheia
+											</button>
 										</div>
-										<div class="small text-body-secondary mt-3">Carregamento suave hospitalar</div>
+										<div class="card-body">
+											<div id="plLivePreviewBox"
+											     class="ps-pl-preview-box shadow-inner"
+											     data-pl-theme="<?= htmlspecialchars($preloader_theme); ?>"
+											     data-pl-speed="<?= htmlspecialchars($preloader_speed); ?>"
+											     style="--ps-pl-accent: <?= htmlspecialchars($preloader_accent_color); ?>;">
+												<div class="ps-pl-inner">
+													<div id="plPreviewShapeSlot">
+														<?= function_exists('pronto_render_preloader_shape') ? pronto_render_preloader_shape($preloader_style) : ''; ?>
+													</div>
+													<div class="ps-pl-brand" id="plPreviewBrandSlot" style="<?= ($preloader_show_text == 1) ? '' : 'display:none;'; ?>">
+														<span class="ps-pl-title" id="plPreviewTitleSlot"><?= htmlspecialchars($preloader_title); ?></span>
+														<span class="ps-pl-sub" id="plPreviewSubSlot"><?= htmlspecialchars($preloader_subtitle); ?></span>
+													</div>
+												</div>
+											</div>
+
+											<div class="alert alert-info border-0 bg-info-subtle text-info-emphasis small mt-3 mb-0 py-2 px-3">
+												<i class="bi bi-info-circle-fill me-1"></i>
+												Alterações refletem imediatamente no Site Público e no Painel Admin após salvar. No Admin, o preloader aparece apenas na abertura completa sem interromper a navegação AJAX.
+											</div>
+
+											<div class="d-grid gap-2 mt-3">
+												<button type="submit" class="btn btn-primary btn-lg d-inline-flex align-items-center justify-content-center gap-2 shadow-sm" name="BtnPreloader" id="btnSavePreloaderAjax">
+													<i class="bi bi-check-circle-fill"></i> Salvar Configurações do Preloader
+												</button>
+												<button type="button" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center justify-content-center gap-1" id="btnResetPreloaderDefault">
+													<i class="bi bi-arrow-counterclockwise"></i> Restaurar Padrão Pronto Saúde
+												</button>
+											</div>
+										</div>
 									</div>
 								</div>
 							</div>
@@ -2383,6 +2687,219 @@ $recaptcha_secret_key            = $row['recaptcha_secret_key'] ?? '';
 				}
 			});
 		});
+	}
+
+	// =========================================================================
+	// ABA 9: PRELOADER PERSONALIZÁVEL - LIVE PREVIEW, SIMULADOR E AJAX
+	// =========================================================================
+	const formPreloader = document.getElementById('formPreloaderSettings');
+	if (formPreloader) {
+		const previewBox    = document.getElementById('plLivePreviewBox');
+		const shapeSlot     = document.getElementById('plPreviewShapeSlot');
+		const brandSlot     = document.getElementById('plPreviewBrandSlot');
+		const titleSlot     = document.getElementById('plPreviewTitleSlot');
+		const subSlot       = document.getElementById('plPreviewSubSlot');
+		const themeSelect   = document.getElementById('pl_theme_select');
+		const speedSelect   = document.getElementById('pl_speed_select');
+		const accentPicker  = document.getElementById('pl_accent_picker');
+		const accentHex     = document.getElementById('pl_accent_hex');
+		const showTextSw    = document.getElementById('pl_show_text_switch');
+		const titleInputPl  = document.getElementById('pl_title_input');
+		const subInputPl    = document.getElementById('pl_sub_input');
+		const btnSavePl     = document.getElementById('btnSavePreloaderAjax');
+		const btnTestPl     = document.getElementById('btnTestPlFullscreen');
+		const btnResetPl    = document.getElementById('btnResetPreloaderDefault');
+
+		function syncPreloaderPreview() {
+			if (!previewBox) return;
+			const selectedStyle = formPreloader.querySelector('input[name="preloader_style"]:checked')?.value || 'hospital_pulse';
+			const themeVal      = themeSelect ? themeSelect.value : 'auto';
+			const speedVal      = speedSelect ? speedSelect.value : 'normal';
+			const accentVal     = accentPicker ? accentPicker.value : '#0a6b74';
+			const showTxt       = showTextSw ? showTextSw.checked : true;
+			const titleTxt      = (titleInputPl && titleInputPl.value.trim()) ? titleInputPl.value.trim() : 'Pronto Saúde';
+			const subTxt        = subInputPl ? subInputPl.value.trim() : '';
+
+			previewBox.setAttribute('data-pl-theme', themeVal);
+			previewBox.setAttribute('data-pl-speed', speedVal);
+			previewBox.style.setProperty('--ps-pl-accent', accentVal);
+			previewBox.style.setProperty('--ps-pl-preview-color', accentVal);
+			if (accentHex) accentHex.value = accentVal;
+
+			// Atualiza cor das miniaturas para refletir o Accent selecionado
+			formPreloader.querySelectorAll('.ps-pl-mini-stage').forEach(function (st) {
+				st.style.setProperty('--ps-pl-accent', accentVal);
+			});
+			formPreloader.querySelectorAll('.ps-pl-style-option').forEach(function (opt) {
+				opt.style.setProperty('--ps-pl-preview-color', accentVal);
+			});
+
+			const tpl = formPreloader.querySelector('template[data-pl-shape-tpl="' + selectedStyle + '"]');
+			if (tpl && shapeSlot) {
+				shapeSlot.innerHTML = tpl.innerHTML;
+			}
+
+			if (brandSlot) brandSlot.style.display = showTxt ? '' : 'none';
+			if (titleSlot) titleSlot.textContent = titleTxt;
+			if (subSlot) {
+				subSlot.textContent = subTxt;
+				subSlot.style.display = subTxt !== '' ? '' : 'none';
+			}
+			formPreloader.querySelectorAll('.pl-text-fields-wrap input').forEach(function (inp) {
+				inp.disabled = !showTxt;
+			});
+		}
+
+		formPreloader.querySelectorAll('input[name="preloader_style"]').forEach(function (r) {
+			r.addEventListener('change', syncPreloaderPreview);
+		});
+		if (themeSelect) themeSelect.addEventListener('change', syncPreloaderPreview);
+		if (speedSelect) speedSelect.addEventListener('change', syncPreloaderPreview);
+		if (accentPicker) accentPicker.addEventListener('input', syncPreloaderPreview);
+		if (showTextSw) showTextSw.addEventListener('change', syncPreloaderPreview);
+		if (titleInputPl) titleInputPl.addEventListener('input', syncPreloaderPreview);
+		if (subInputPl) subInputPl.addEventListener('input', syncPreloaderPreview);
+
+		formPreloader.querySelectorAll('.ps-pl-swatch').forEach(function (sw) {
+			sw.addEventListener('click', function () {
+				const c = this.getAttribute('data-pl-color');
+				if (accentPicker && c) {
+					accentPicker.value = c;
+					syncPreloaderPreview();
+				}
+			});
+		});
+
+		if (btnTestPl && previewBox) {
+			btnTestPl.addEventListener('click', function () {
+				const existing = document.getElementById('psPlFullscreenTest');
+				if (existing) existing.remove();
+
+				const overlay = document.createElement('div');
+				overlay.id = 'psPlFullscreenTest';
+				overlay.className = 'ps-preloader-overlay';
+				overlay.setAttribute('data-pl-theme', previewBox.getAttribute('data-pl-theme') || 'auto');
+				overlay.setAttribute('data-pl-speed', previewBox.getAttribute('data-pl-speed') || 'normal');
+				overlay.style.setProperty('--ps-pl-accent', accentPicker ? accentPicker.value : '#0a6b74');
+				overlay.style.cursor = 'pointer';
+				overlay.title = 'Clique em qualquer lugar para fechar a simulação';
+				overlay.innerHTML = previewBox.innerHTML + '<div style="position:fixed;bottom:24px;left:50%;transform:translateX(-50%);font-size:12px;opacity:.72;background:rgba(0,0,0,.45);color:#fff;padding:6px 14px;border-radius:999px;">Simulação em tela cheia — clique para fechar</div>';
+
+				const closeSim = function () {
+					overlay.classList.add('ps-pl-hidden');
+					setTimeout(function () {
+						if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+					}, 380);
+				};
+				overlay.addEventListener('click', closeSim);
+				document.body.appendChild(overlay);
+				setTimeout(closeSim, 2600);
+			});
+		}
+
+		function submitPreloaderAjax() {
+			const origHtml = btnSavePl ? btnSavePl.innerHTML : '';
+			if (btnSavePl) {
+				btnSavePl.disabled = true;
+				btnSavePl.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Salvando Preloader...';
+			}
+
+			// Garante envio mesmo com campos desabilitados quando show_text=off
+			formPreloader.querySelectorAll('.pl-text-fields-wrap input').forEach(function (inp) {
+				inp.dataset.wasDisabled = inp.disabled ? '1' : '0';
+				inp.disabled = false;
+			});
+
+			const fd = new FormData(formPreloader);
+			fd.append('save_preloader_ajax', '1');
+			fd.append('is_ajax', '1');
+
+			formPreloader.querySelectorAll('.pl-text-fields-wrap input').forEach(function (inp) {
+				if (inp.dataset.wasDisabled === '1') inp.disabled = true;
+			});
+
+			fetch('settings.php', {
+				method: 'POST',
+				body: fd,
+				headers: { 'X-Requested-With': 'XMLHttpRequest' }
+			})
+			.then(function (r) { return r.json(); })
+			.then(function (data) {
+				if (btnSavePl) {
+					btnSavePl.disabled = false;
+					btnSavePl.innerHTML = origHtml;
+				}
+				if (data && data.status === 'success') {
+					if (typeof toastr !== 'undefined') {
+						toastr.success(data.message, 'Preloader Atualizado');
+					}
+				} else {
+					const errMsg = (data && data.message) ? data.message : 'Não foi possível salvar as configurações do preloader.';
+					if (typeof Swal !== 'undefined') {
+						Swal.fire({ icon: 'error', title: 'Erro ao Salvar', text: errMsg });
+					} else if (typeof toastr !== 'undefined') {
+						toastr.error(errMsg, 'Atenção');
+					}
+				}
+			})
+			.catch(function () {
+				if (btnSavePl) {
+					btnSavePl.disabled = false;
+					btnSavePl.innerHTML = origHtml;
+				}
+				if (typeof Swal !== 'undefined') {
+					Swal.fire({ icon: 'error', title: 'Falha de Conexão', text: 'Não foi possível comunicar com o servidor.' });
+				} else if (typeof toastr !== 'undefined') {
+					toastr.error('Erro de conexão ao salvar o preloader.', 'Falha de Conexão');
+				}
+			});
+		}
+
+		formPreloader.addEventListener('submit', function (e) {
+			e.preventDefault();
+			submitPreloaderAjax();
+		});
+
+		if (btnResetPl) {
+			btnResetPl.addEventListener('click', function () {
+				const doReset = function () {
+					const siteSw  = document.getElementById('pl_site_switch');
+					const adminSw = document.getElementById('pl_admin_switch');
+					const defSty  = document.getElementById('pl_style_hospital_pulse');
+					const tmOut   = document.getElementById('pl_timeout_select');
+					if (siteSw) siteSw.checked = true;
+					if (adminSw) adminSw.checked = false;
+					if (defSty) defSty.checked = true;
+					if (themeSelect) themeSelect.value = 'auto';
+					if (speedSelect) speedSelect.value = 'normal';
+					if (tmOut) tmOut.value = '350';
+					if (accentPicker) accentPicker.value = '#0a6b74';
+					if (showTextSw) showTextSw.checked = true;
+					if (titleInputPl) titleInputPl.value = 'Pronto Saúde';
+					if (subInputPl) subInputPl.value = 'Cuidando de você com excelência...';
+					syncPreloaderPreview();
+					submitPreloaderAjax();
+				};
+
+				if (typeof Swal !== 'undefined') {
+					Swal.fire({
+						icon: 'question',
+						title: 'Restaurar padrão do Preloader?',
+						text: 'Isso aplicará o estilo Pulso Hospitalar oficial, fundo automático e salvará agora.',
+						showCancelButton: true,
+						confirmButtonText: 'Sim, restaurar',
+						cancelButtonText: 'Cancelar',
+						confirmButtonColor: '#0a6b74'
+					}).then(function (res) {
+						if (res.isConfirmed) doReset();
+					});
+				} else {
+					doReset();
+				}
+			});
+		}
+
+		syncPreloaderPreview();
 	}
 
 	// Ao carregar a página
