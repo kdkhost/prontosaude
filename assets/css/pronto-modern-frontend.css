@@ -3896,5 +3896,52 @@ body.ps-foco-body {
     background: #0f172a;
     border-color: rgba(255, 255, 255, 0.1);
 }
+.ps-ad-rotator-track {
+    display: grid;
+    grid-template-columns: 1fr;
+    align-items: center;
+}
+.ps-ad-rotator-slide {
+    grid-area: 1 / 1;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.55s ease, visibility 0.55s ease;
+}
+.ps-ad-rotator-slide.is-active {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    z-index: 1;
+}
+.ps-ad-dots {
+    position: absolute;
+    left: 50%;
+    bottom: 8px;
+    transform: translateX(-50%);
+    z-index: 3;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 8px;
+    border-radius: 999px;
+    background: rgba(7, 24, 34, 0.52);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+}
+.ps-ad-dot {
+    width: 7px;
+    height: 7px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.45);
+    cursor: pointer;
+    transition: width 0.25s ease, background-color 0.25s ease;
+}
+.ps-ad-dot.is-active {
+    width: 18px;
+    background: #10b981;
+}
 
 

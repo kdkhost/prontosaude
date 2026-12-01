@@ -234,18 +234,17 @@ foreach ($result as $row)
 					<?php endif; ?>
 
 					<?php
-					// Banners Publicitários da Categoria (tbl_advertisement_category)
+					// Banners Publicitários da Categoria (tbl_advertisement_category - rotação aleatória no mesmo slot)
 					$cat_ads = function_exists('pronto_get_category_ads') ? pronto_get_category_ads($pdo) : [];
 					if (!empty($cat_ads)):
 					?>
-					<div class="mt-4 d-flex flex-column gap-3">
-						<?php foreach ($cat_ads as $cat_ad): ?>
-							<?= pronto_render_ad_banner($cat_ad, [
-								'max_width' => '750px',
-								'badge' => 'Publicidade',
-								'default_alt' => 'Publicidade Pronto Saúde'
-							]); ?>
-						<?php endforeach; ?>
+					<div class="mt-4">
+						<?= pronto_render_ad_rotator($cat_ads, [
+							'max_width' => '750px',
+							'badge' => 'Publicidade',
+							'default_alt' => 'Publicidade Pronto Saúde',
+							'interval' => 4500
+						]); ?>
 					</div>
 					<?php endif; ?>
 				</div>

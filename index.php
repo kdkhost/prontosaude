@@ -592,23 +592,18 @@ if ($home_ad_top):
 <?php endif; ?>
 
 <?php
-// Publicidade Pós-Categorias / Especialidades (tbl_advertisement_category)
+// Publicidade Pós-Categorias / Especialidades (tbl_advertisement_category - rotação aleatória no mesmo slot)
 $home_cat_ads = function_exists('pronto_get_category_ads') ? pronto_get_category_ads($pdo) : [];
 if (!empty($home_cat_ads)):
 ?>
 <section class="ps-ad-section" aria-label="Campanhas por Especialidade">
     <div class="container">
-        <div class="row g-3 justify-content-center">
-            <?php foreach ($home_cat_ads as $cat_ad): ?>
-                <div class="<?= count($home_cat_ads) > 1 ? 'col-lg-6' : 'col-12'; ?>">
-                    <?= pronto_render_ad_banner($cat_ad, [
-                        'max_width' => '750px',
-                        'badge' => 'Publicidade',
-                        'default_alt' => 'Campanha Especialidades Pronto Saúde'
-                    ]); ?>
-                </div>
-            <?php endforeach; ?>
-        </div>
+        <?= pronto_render_ad_rotator($home_cat_ads, [
+            'max_width' => '750px',
+            'badge' => 'Publicidade',
+            'default_alt' => 'Campanha Especialidades Pronto Saúde',
+            'interval' => 4500
+        ]); ?>
     </div>
 </section>
 <?php endif; ?>

@@ -7,15 +7,14 @@ $sidebar_ads_bottom = pronto_get_sidebar_ads($pdo, 'Sidebar Bottom');
 <!-- Sidebar Container Start -->
 <div class="ps-blog-sidebar">
     <?php if (!empty($sidebar_ads_top)): ?>
-    <!-- Banners Publicitários: Sidebar Top -->
-    <?php foreach ($sidebar_ads_top as $ad_top): ?>
-        <div class="ps-sidebar-card ps-sidebar-ad-card">
-            <?= pronto_render_ad_banner($ad_top, [
-                'badge' => 'Publicidade',
-                'default_alt' => 'Campanha Pronto Saúde'
-            ]); ?>
-        </div>
-    <?php endforeach; ?>
+    <!-- Banners Publicitários: Sidebar Top (rotação aleatória no mesmo slot) -->
+    <div class="ps-sidebar-card ps-sidebar-ad-card">
+        <?= pronto_render_ad_rotator($sidebar_ads_top, [
+            'badge' => 'Publicidade',
+            'default_alt' => 'Campanha Pronto Saúde',
+            'interval' => 4800
+        ]); ?>
+    </div>
     <?php endif; ?>
 
     <!-- 1. Campo de Busca de Alta Conversão -->
@@ -138,15 +137,14 @@ $sidebar_ads_bottom = pronto_get_sidebar_ads($pdo, 'Sidebar Bottom');
     </div>
 
     <?php if (!empty($sidebar_ads_bottom)): ?>
-    <!-- Banners Publicitários: Sidebar Bottom -->
-    <?php foreach ($sidebar_ads_bottom as $ad_bot): ?>
-        <div class="ps-sidebar-card ps-sidebar-ad-card">
-            <?= pronto_render_ad_banner($ad_bot, [
-                'badge' => 'Publicidade',
-                'default_alt' => 'Campanha Pronto Saúde'
-            ]); ?>
-        </div>
-    <?php endforeach; ?>
+    <!-- Banners Publicitários: Sidebar Bottom (rotação aleatória no mesmo slot) -->
+    <div class="ps-sidebar-card ps-sidebar-ad-card">
+        <?= pronto_render_ad_rotator($sidebar_ads_bottom, [
+            'badge' => 'Publicidade',
+            'default_alt' => 'Campanha Pronto Saúde',
+            'interval' => 5200
+        ]); ?>
+    </div>
     <?php endif; ?>
 </div>
 <!-- Sidebar Container End -->
