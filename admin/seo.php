@@ -705,38 +705,38 @@ $avgScorePHP = count($pagesList) > 0 ? (int)round($totalScorePHP / count($pagesL
 
 									<!-- Meta Keywords com Separação Individual por ENTER e Badges de Tags -->
 									<div class="mb-4">
-										<div class="d-flex justify-content-between align-items-center mb-1">
-											<label class="form-label fw-bold mb-0 d-flex align-items-center gap-2">
+										<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+											<label for="quickAddKeyword" class="form-label fw-bold mb-0 d-flex align-items-center gap-2">
 												<i class="bi bi-tags-fill text-primary"></i>
-												Palavras-chave Individuais (Meta Keywords & Hashtags)
+												Palavras-chave Individuais (Meta Keywords &amp; Hashtags)
 											</label>
-											<span class="badge text-bg-light border" id="kwCounter">0 palavras-chave cadastradas</span>
+											<div class="d-flex align-items-center gap-2">
+												<button type="button" class="btn btn-link btn-sm text-danger text-decoration-none p-0 small d-none" id="btnClearAllKeywords">
+													<i class="bi bi-trash3 me-1"></i> Limpar todas
+												</button>
+												<span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill" id="kwCounter">0 palavras-chave</span>
+											</div>
 										</div>
 
 										<!-- Campo de Digitação Rápida com Enter -->
 										<div class="input-group mb-2 shadow-xs">
 											<span class="input-group-text bg-body-tertiary text-primary"><i class="bi bi-plus-circle-fill"></i></span>
-											<input type="text" class="form-control" id="quickAddKeyword" placeholder="Digite uma palavra-chave e pressione ENTER para adicionar..." autocomplete="off">
+											<input type="text" class="form-control" id="quickAddKeyword" placeholder="Digite uma palavra-chave e pressione ENTER (ou vírgula)..." autocomplete="off">
 											<button class="btn btn-primary d-inline-flex align-items-center gap-1 px-3" type="button" id="btnAddKeyword">
 												<i class="bi bi-arrow-return-left"></i> Adicionar (Enter)
 											</button>
 										</div>
 
 										<!-- Badges Visuais Interativos com Botão Excluir -->
-										<div class="d-flex flex-wrap gap-2 p-2 bg-body-tertiary rounded-3 border mb-2" id="keywordsTagsContainer" style="min-height: 48px; max-height: 140px; overflow-y: auto;">
-											<span class="text-muted small align-self-center fst-italic p-1" id="noKeywordsMsg">Nenhuma palavra-chave cadastrada ainda. Digite acima e tecle Enter.</span>
+										<div class="d-flex flex-wrap gap-2 p-3 bg-body-tertiary rounded-3 border" id="keywordsTagsContainer" style="min-height: 58px; max-height: 180px; overflow-y: auto;">
+											<span class="text-muted small align-self-center fst-italic" id="noKeywordsMsg">Nenhuma palavra-chave cadastrada ainda. Digite acima e tecle Enter.</span>
 										</div>
 
-										<!-- Textarea com linhas individuais gravadas no banco -->
-										<div class="d-flex justify-content-between align-items-center mb-1">
-											<span class="small text-body-secondary fw-semibold">Armazenamento no Banco (Uma palavra-chave por linha):</span>
-											<button type="button" class="btn btn-link btn-sm text-decoration-none p-0 small" id="btnConvertCommaToEnter" title="Se você colou uma lista com vírgulas, converta tudo em quebras de linha">
-												<i class="bi bi-arrow-down-up me-1"></i> Separar vírgulas em linhas por Enter
-											</button>
-										</div>
-										<textarea class="form-control font-monospace no-summernote" data-no-summernote="true" name="meta_keyword" id="inputMetaKeywords" rows="4" placeholder="Digite ou cole uma palavra-chave por linha...&#10;Ex:&#10;pronto saude&#10;clinica medica rj&#10;exames laboratoriais&#10;dentista pronto saude" style="line-height: 1.6; font-size: 13.5px;"></textarea>
-										<div class="form-text small">
-											<i class="bi bi-info-circle me-1"></i> Cada linha é gravada de forma individual e limpa no banco de dados, sendo indexada como termo único e convertida em hashtag para compartilhamento social.
+										<!-- Campo oculto mantido para gravação sincronizada (uma palavra por linha) -->
+										<textarea class="d-none no-summernote" data-no-summernote="true" name="meta_keyword" id="inputMetaKeywords"></textarea>
+
+										<div class="form-text small mt-1">
+											<i class="bi bi-info-circle me-1"></i> Cada palavra-chave é adicionada como tag individual ao pressionar <strong>Enter</strong> e salva automaticamente para Google e Redes Sociais. Clique no <strong>&times;</strong> para remover.
 										</div>
 									</div>
 
@@ -904,8 +904,8 @@ $avgScorePHP = count($pagesList) > 0 ? (int)round($totalScorePHP / count($pagesL
 		const inputKeywords = container.querySelector('#inputMetaKeywords');
 		const quickAddKeyword = container.querySelector('#quickAddKeyword');
 		const btnAddKeyword = container.querySelector('#btnAddKeyword');
+		const btnClearAllKeywords = container.querySelector('#btnClearAllKeywords');
 		const keywordsTagsContainer = container.querySelector('#keywordsTagsContainer');
-		const btnConvertCommaToEnter = container.querySelector('#btnConvertCommaToEnter');
 		const socialHashtagsDisplay = container.querySelector('#socialHashtagsDisplay');
 		const btnCopyHashtags = container.querySelector('#btnCopyHashtags');
 		const inputOgFile = container.querySelector('#inputOgImage');
@@ -997,12 +997,13 @@ $avgScorePHP = count($pagesList) > 0 ? (int)round($totalScorePHP / count($pagesL
 
 			keywordsTagsContainer.innerHTML = '';
 			if (kwList.length === 0) {
-				keywordsTagsContainer.innerHTML = '<span class="text-muted small fst-italic">Nenhuma palavra-chave adicionada ainda. Digite no campo acima e pressione Enter.</span>';
+				keywordsTagsContainer.innerHTML = '<span class="text-muted small align-self-center fst-italic">Nenhuma palavra-chave adicionada ainda. Digite no campo acima e pressione Enter.</span>';
 			} else {
 				kwList.forEach(kw => {
 					const badge = document.createElement('span');
-					badge.className = 'badge bg-primary-subtle text-primary border border-primary-subtle d-inline-flex align-items-center gap-1 px-2 py-1 fs-6 shadow-sm';
-					badge.innerHTML = `<span>${escapeHtml(kw)}</span><button type="button" class="btn-close btn-close-sm ms-1" style="font-size: 0.60rem;" title="Remover termo"></button>`;
+					badge.className = 'badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill d-inline-flex align-items-center gap-2 px-3 py-2 fw-semibold shadow-xs';
+					badge.style.fontSize = '0.84rem';
+					badge.innerHTML = `<span>${escapeHtml(kw)}</span><button type="button" class="btn-close" style="font-size: 0.62rem;" title="Remover palavra-chave"></button>`;
 					
 					const closeBtn = badge.querySelector('button');
 					closeBtn.addEventListener('click', function(e) {
@@ -1014,10 +1015,16 @@ $avgScorePHP = count($pagesList) > 0 ? (int)round($totalScorePHP / count($pagesL
 				});
 			}
 
+			if (btnClearAllKeywords) {
+				btnClearAllKeywords.classList.toggle('d-none', kwList.length < 2);
+			}
+
 			// Atualiza contagem de palavras-chave
 			if (kwCounter) {
 				kwCounter.textContent = `${kwList.length} palavra${kwList.length === 1 ? '' : 's'}-chave`;
-				kwCounter.className = kwList.length >= 3 ? 'badge text-bg-success' : 'badge text-bg-secondary';
+				kwCounter.className = kwList.length >= 3
+					? 'badge bg-success-subtle text-success border border-success-subtle rounded-pill'
+					: 'badge bg-secondary-subtle text-body border rounded-pill';
 			}
 
 			// Atualiza bloco de hashtags no preview social
@@ -1399,7 +1406,7 @@ $avgScorePHP = count($pagesList) > 0 ? (int)round($totalScorePHP / count($pagesL
 		// Adição rápida de palavra-chave com a tecla Enter
 		if (quickAddKeyword) {
 			quickAddKeyword.addEventListener('keydown', function(e) {
-				if (e.key === 'Enter') {
+				if (e.key === 'Enter' || e.key === ',') {
 					e.preventDefault();
 					const val = this.value;
 					if (val && val.trim()) {
@@ -1422,26 +1429,30 @@ $avgScorePHP = count($pagesList) > 0 ? (int)round($totalScorePHP / count($pagesL
 			});
 		}
 
-		// Utilitário para converter vírgulas/ponto-e-vírgula em quebras de linha (Enter)
-		if (btnConvertCommaToEnter && inputKeywords) {
-			btnConvertCommaToEnter.addEventListener('click', function(e) {
+		if (btnClearAllKeywords && inputKeywords) {
+			btnClearAllKeywords.addEventListener('click', function(e) {
 				e.preventDefault();
-				const raw = inputKeywords.value;
-				if (!raw.trim()) {
-					notify('warning', 'O campo de palavras-chave está vazio.', 'Aviso');
-					return;
+				const removeAll = () => {
+					inputKeywords.value = '';
+					isDirty = true;
+					renderKeywordTags();
+					updateLiveView();
+					notify('info', 'Todas as palavras-chave foram removidas.', 'Palavras-chave');
+				};
+				if (typeof Swal !== 'undefined') {
+					Swal.fire({
+						title: 'Limpar todas as palavras-chave?',
+						text: 'Você poderá adicionar novas tags logo em seguida e salvar.',
+						icon: 'warning',
+						showCancelButton: true,
+						confirmButtonColor: '#dc3545',
+						cancelButtonColor: '#6c757d',
+						confirmButtonText: 'Sim, limpar',
+						cancelButtonText: 'Cancelar'
+					}).then(res => { if (res.isConfirmed) removeAll(); });
+				} else {
+					removeAll();
 				}
-				const converted = raw
-					.split(/[,;]+/)
-					.map(s => s.trim())
-					.filter(Boolean)
-					.join('\n');
-				inputKeywords.value = converted;
-				isDirty = true;
-				renderKeywordTags();
-				updateLiveView();
-				const total = parseKeywords(converted).length;
-				notify('success', `Convertido! ${total} palavras-chave agora organizadas individualmente por linha (Enter).`, 'Lista Atualizada');
 			});
 		}
 
@@ -1639,6 +1650,11 @@ $avgScorePHP = count($pagesList) > 0 ? (int)round($totalScorePHP / count($pagesL
 					notify('warning', 'O título da página (Meta Title) é obrigatório.', 'Campo Obrigatório');
 					if (inputTitle) inputTitle.focus();
 					return;
+				}
+
+				if (quickAddKeyword && quickAddKeyword.value.trim()) {
+					addKeyword(quickAddKeyword.value.trim());
+					quickAddKeyword.value = '';
 				}
 
 				if (spinner) spinner.classList.remove('d-none');
