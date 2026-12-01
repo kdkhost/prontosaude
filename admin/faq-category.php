@@ -255,23 +255,23 @@ foreach ($categories as $cat) {
                 </h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
             </div>
-            <div class="modal-body p-4 bg-light text-center">
+            <div class="modal-body p-4 bg-body-tertiary text-center">
                 
-                <div class="card border-0 shadow-sm rounded-3 p-4 bg-white mb-3">
+                <div class="card border-0 shadow-sm rounded-3 p-4 bg-body mb-3">
                     <div class="d-inline-flex p-3 rounded-circle bg-primary-subtle text-primary mb-3">
                         <i class="bi bi-folder-fill fs-2"></i>
                     </div>
 
-                    <h4 class="fw-bold text-dark mb-2" id="mcNome"></h4>
+                    <h4 class="fw-bold text-body mb-2" id="mcNome"></h4>
                     
-                    <div class="p-3 bg-light rounded-3 border mb-3">
+                    <div class="p-3 bg-body-tertiary rounded-3 border mb-3">
                         <div class="row g-2 text-center">
                             <div class="col-6 border-end">
-                                <div class="text-muted small">Total Cadastradas</div>
+                                <div class="text-body-secondary small">Total Cadastradas</div>
                                 <div class="fs-4 fw-bold text-primary" id="mcTotalFaqs">0</div>
                             </div>
                             <div class="col-6">
-                                <div class="text-muted small">Visíveis no Site</div>
+                                <div class="text-body-secondary small">Visíveis no Site</div>
                                 <div class="fs-4 fw-bold text-success" id="mcAtivasFaqs">0</div>
                             </div>
                         </div>

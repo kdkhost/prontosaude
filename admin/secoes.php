@@ -751,7 +751,7 @@ function getPageIconAndColor($slug, $layout = '') {
 
 							<div>
 								<div class="d-flex flex-wrap align-items-center gap-1 mb-3">
-									<span class="badge bg-light text-dark border px-2 py-1 font-monospace" style="font-size: 0.72rem;">
+									<span class="badge bg-body-tertiary text-body border px-2 py-1 font-monospace" style="font-size: 0.72rem;">
 										<i class="bi bi-link-45deg"></i> <?= htmlspecialchars($p_slug); ?>
 									</span>
 									<?php if (!empty($p_layout)): ?>
@@ -785,7 +785,7 @@ function getPageIconAndColor($slug, $layout = '') {
 
 		<!-- Estado de Busca Vazia -->
 		<div id="noResultsState" class="text-center py-5 d-none">
-			<div class="p-4 rounded-circle bg-light d-inline-block text-muted mb-3 fs-1">
+			<div class="p-4 rounded-circle bg-body-tertiary d-inline-block text-body-secondary mb-3 fs-1">
 				<i class="bi bi-search"></i>
 			</div>
 			<h5 class="fw-bold text-body">Nenhum resultado encontrado</h5>

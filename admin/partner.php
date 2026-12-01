@@ -259,14 +259,14 @@ foreach ($partners as $p) {
                 </h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
             </div>
-            <div class="modal-body p-4 bg-light text-center">
+            <div class="modal-body p-4 bg-body-tertiary text-center">
                 
-                <div class="card border-0 shadow-sm rounded-3 p-4 bg-white mb-3">
-                    <div class="d-flex align-items-center justify-content-center p-3 border rounded-3 bg-light mb-3" style="min-height: 110px;">
+                <div class="card border-0 shadow-sm rounded-3 p-4 bg-body mb-3">
+                    <div class="d-flex align-items-center justify-content-center p-3 border rounded-3 bg-body-tertiary mb-3" style="min-height: 110px;">
                         <img id="mpFoto" src="" alt="Logotipo" class="img-fluid" style="max-height: 90px; object-fit: contain;">
                     </div>
 
-                    <h4 class="fw-bold text-dark mb-2" id="mpNome"></h4>
+                    <h4 class="fw-bold text-body mb-2" id="mpNome"></h4>
                     
                     <div class="mb-3">
                         <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2 rounded-pill small">
@@ -274,8 +274,8 @@ foreach ($partners as $p) {
                         </span>
                     </div>
 
-                    <div id="mpUrlContainer" class="p-2 border rounded bg-light mb-0">
-                        <div class="small text-muted mb-1">Portal do Beneficiário:</div>
+                    <div id="mpUrlContainer" class="p-2 border rounded bg-body-tertiary mb-0">
+                        <div class="small text-body-secondary mb-1">Portal do Beneficiário:</div>
                         <a href="#" id="mpLinkUrl" target="_blank" rel="noopener" class="fw-semibold text-primary text-break small">
                             <i class="bi bi-box-arrow-up-right me-1"></i><span id="mpUrlTexto">Acessar Portal</span>
                         </a>

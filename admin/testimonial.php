@@ -302,7 +302,7 @@ foreach ($testimonials as $t) {
                 </h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
             </div>
-            <div class="modal-body p-4 bg-light">
+            <div class="modal-body p-4 bg-body-tertiary">
                 
                 <div class="card border-0 shadow-sm rounded-3 p-3 bg-body mb-3">
                     <div class="d-flex align-items-center gap-3 mb-3">
@@ -310,7 +310,7 @@ foreach ($testimonials as $t) {
                             <img id="mdFoto" src="" alt="Avatar" class="w-100 h-100 object-fit-cover">
                         </div>
                         <div class="flex-grow-1 min-w-0">
-                            <h5 class="fw-bold text-dark mb-1 text-truncate" id="mdNome"></h5>
+                            <h5 class="fw-bold text-body mb-1 text-truncate" id="mdNome"></h5>
                             <div class="d-flex flex-wrap align-items-center gap-2">
                                 <span class="badge bg-primary-subtle text-primary border small" id="mdDesignation"></span>
                                 <span class="text-body-secondary small" id="mdCompany"><i class="bi bi-geo-alt me-1"></i></span>
@@ -324,14 +324,14 @@ foreach ($testimonials as $t) {
                         <i class="bi bi-star-fill"></i>
                         <i class="bi bi-star-fill"></i>
                         <i class="bi bi-star-fill"></i>
-                        <span class="text-muted small ms-1 fw-semibold">Avaliação Excelente (5/5)</span>
+                        <span class="text-body-secondary small ms-1 fw-semibold">Avaliação Excelente (5/5)</span>
                     </div>
 
-                    <div class="p-3 bg-light rounded-3 border-start border-primary border-3 fst-italic text-secondary" id="mdComentario" style="font-size: 0.95rem; line-height: 1.6; max-height: 220px; overflow-y: auto;">
+                    <div class="p-3 bg-body-tertiary rounded-3 border-start border-primary border-3 fst-italic text-body-secondary" id="mdComentario" style="font-size: 0.95rem; line-height: 1.6; max-height: 220px; overflow-y: auto;">
                     </div>
 
                     <div class="d-flex align-items-center justify-content-between mt-3 pt-2 border-top">
-                        <span class="small text-muted"><i class="bi bi-shield-check text-success me-1"></i> Depoimento Verificado</span>
+                        <span class="small text-body-secondary"><i class="bi bi-shield-check text-success me-1"></i> Depoimento Verificado</span>
                         <div id="mdBadgeStatus"></div>
                     </div>
                 </div>

@@ -113,7 +113,7 @@ if(isset($_POST['form1'])) {
 											$st_p = $pdo->prepare("SELECT menu_name FROM tbl_menu WHERE menu_id=?");
 											$st_p->execute(array($row['menu_parent']));
 											$p_name = $st_p->fetchColumn();
-											echo '<span class="badge bg-light text-dark border"><i class="bi bi-folder2-open me-1 text-primary"></i>' . htmlspecialchars($p_name ?: 'ID #'.$row['menu_parent']) . '</span>';
+											echo '<span class="badge bg-body-tertiary text-body border"><i class="bi bi-folder2-open me-1 text-primary"></i>' . htmlspecialchars($p_name ?: 'ID #'.$row['menu_parent']) . '</span>';
 										}
 										?>
 									</td>

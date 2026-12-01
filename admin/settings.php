@@ -1369,7 +1369,7 @@ $recaptcha_secret_key            = $row['recaptcha_secret_key'] ?? '';
 											<div class="d-flex flex-wrap gap-2 small">
 												<span class="badge bg-primary text-white"><i class="bi bi-aspect-ratio me-1"></i> Proporção Ideal: 1.91:1</span>
 												<span class="badge bg-dark text-white"><i class="bi bi-arrows-fullscreen me-1"></i> Tamanho Recomendado: 1200 x 630 px</span>
-												<span class="badge bg-light text-dark border"><i class="bi bi-file-earmark-check me-1"></i> Formatos: JPG, PNG, WEBP</span>
+												<span class="badge bg-body-tertiary text-body border"><i class="bi bi-file-earmark-check me-1"></i> Formatos: JPG, PNG, WEBP</span>
 											</div>
 										</div>
 										<div class="col-md-5">

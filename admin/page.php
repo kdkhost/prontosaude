@@ -232,7 +232,7 @@ foreach ($pages as $p) {
 										</span>
 									<?php endif; ?>
 									<?php if (!empty($row['banner'])): ?>
-										<span class="badge bg-light text-muted border rounded-pill small">
+										<span class="badge bg-body-tertiary text-body-secondary border rounded-pill small">
 											<i class="bi bi-image me-1"></i> Banner
 										</span>
 									<?php endif; ?>
@@ -247,7 +247,7 @@ foreach ($pages as $p) {
 								</div>
 							</td>
 							<td>
-								<span class="badge bg-light text-dark border small text-wrap text-start">
+								<span class="badge bg-body-tertiary text-body border small text-wrap text-start">
 									<?= htmlspecialchars($row['page_layout'] ?: 'Full Width Page Layout'); ?>
 								</span>
 							</td>

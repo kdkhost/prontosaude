@@ -613,7 +613,7 @@ $public_page_url = function_exists('pronto_get_page_public_url') ? pronto_get_pa
 								<div class="card-body bg-body-tertiary">
 									<div class="p-3 bg-body rounded-3 border shadow-xs">
 										<div class="d-flex align-items-center gap-2 mb-1">
-											<div class="rounded-circle bg-light border p-1 d-flex align-items-center justify-content-center" style="width: 26px; height: 26px;">
+											<div class="rounded-circle bg-body-tertiary border p-1 d-flex align-items-center justify-content-center" style="width: 26px; height: 26px;">
 												<i class="bi bi-globe text-primary small"></i>
 											</div>
 											<div class="text-truncate">

@@ -681,7 +681,7 @@ $avgScorePHP = count($pagesList) > 0 ? (int)round($totalScorePHP / count($pagesL
 											<label class="form-label fw-bold mb-0">
 												Título da Página (Meta Title) <span class="text-danger">*</span>
 											</label>
-											<span class="badge text-bg-light border" id="titleCounter">0 / 60 caracteres</span>
+											<span class="badge bg-body-tertiary text-body border" id="titleCounter">0 / 60 caracteres</span>
 										</div>
 										<input type="text" class="form-control form-control-lg fs-6" name="meta_title" id="inputMetaTitle" placeholder="Ex: Pronto Saúde | Clínica Médica e Odontológica no Rio de Janeiro" required autocomplete="off">
 										<div class="form-text small" id="titleFeedback">
@@ -695,7 +695,7 @@ $avgScorePHP = count($pagesList) > 0 ? (int)round($totalScorePHP / count($pagesL
 											<label class="form-label fw-bold mb-0">
 												Meta Descrição (Meta Description) <span class="text-danger">*</span>
 											</label>
-											<span class="badge text-bg-light border" id="descCounter">0 / 160 caracteres</span>
+											<span class="badge bg-body-tertiary text-body border" id="descCounter">0 / 160 caracteres</span>
 										</div>
 										<textarea class="form-control no-summernote" data-no-summernote="true" name="meta_description" id="inputMetaDesc" rows="3" placeholder="Ex: Atendimento humanizado com mais de 30 especialidades médicas, exames laboratoriais, cartão fidelidade e planos corporativos. Agende sua consulta!" required></textarea>
 										<div class="form-text small" id="descFeedback">

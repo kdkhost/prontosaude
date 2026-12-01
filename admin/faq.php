@@ -297,9 +297,9 @@ $total_categorias = count($categorias_unicas);
                 </h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
             </div>
-            <div class="modal-body p-4 bg-light">
+            <div class="modal-body p-4 bg-body-tertiary">
                 
-                <div class="card border-0 shadow-sm rounded-3 p-4 bg-white mb-3">
+                <div class="card border-0 shadow-sm rounded-3 p-4 bg-body mb-3">
                     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
                         <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2 rounded-pill small" id="mfCategoria">
                             <i class="bi bi-tag-fill me-1"></i>Categoria
@@ -307,18 +307,18 @@ $total_categorias = count($categorias_unicas);
                         <div id="mfBadgeStatus"></div>
                     </div>
 
-                    <h4 class="fw-bold text-dark mb-3 d-flex align-items-start gap-2" id="mfTitulo">
+                    <h4 class="fw-bold text-body mb-3 d-flex align-items-start gap-2" id="mfTitulo">
                         <i class="bi bi-chat-left-dots text-primary mt-1"></i>
                         <span>Pergunta</span>
                     </h4>
 
-                    <div class="p-3 bg-light rounded-3 border-start border-primary border-4 text-secondary" id="mfConteudo" style="font-size: 0.98rem; line-height: 1.6; max-height: 280px; overflow-y: auto;">
+                    <div class="p-3 bg-body-tertiary rounded-3 border-start border-primary border-4 text-body-secondary" id="mfConteudo" style="font-size: 0.98rem; line-height: 1.6; max-height: 280px; overflow-y: auto;">
                     </div>
                 </div>
 
             </div>
             <div class="modal-footer bg-body border-0 py-2 d-flex justify-content-between">
-                <span class="small text-muted"><i class="bi bi-shield-check text-success me-1"></i> Exibição Oficial Pronto Saúde</span>
+                <span class="small text-body-secondary"><i class="bi bi-shield-check text-success me-1"></i> Exibição Oficial Pronto Saúde</span>
                 <div>
                     <a href="#" id="mfLinkEditar" class="btn btn-primary btn-sm px-3"><i class="bi bi-pencil-square me-1"></i> Editar Pergunta</a>
                     <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Fechar</button>

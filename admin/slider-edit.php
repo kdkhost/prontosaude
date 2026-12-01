@@ -136,7 +136,7 @@ foreach ($result as $row) {
 								<?php if(!empty($photo) && file_exists('../assets/uploads/'.$photo)): ?>
 									<img src="<?php echo BASE_URL; ?>assets/uploads/<?php echo $photo; ?>" alt="Slider Photo" class="img-thumbnail rounded shadow-sm" style="max-width: 320px; max-height: 180px; object-fit: cover;">
 								<?php else: ?>
-									<div class="p-3 bg-light rounded text-muted small">Sem imagem cadastrada</div>
+									<div class="p-3 bg-body-tertiary rounded text-body-secondary small border">Sem imagem cadastrada</div>
 								<?php endif; ?>
 							</div>
 						</div>
